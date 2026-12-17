@@ -18,6 +18,7 @@ const server=require('http').createServer((req,res)=>{
  }
  try{
  const p=await page()
+ assert.equal(await p.textContent('#shareStudy'),'—')
  await p.click('#go')
  await p.click('#studyMode')
  assert(await p.evaluate(()=>running))
@@ -61,15 +62,19 @@ const server=require('http').createServer((req,res)=>{
   for(let i=0;i<7;i++){
    let date=pulse.shift(pulse.day(),-i)
    let ts=Math.floor(+new Date(date+'T10:00:00')/1000)
-   data[date]=[ ['studying','Lecture notes',[2100,900,1560,1980,1500,900,540][i]],['distracted','Social media',720],['studying','Problem set',1500]].map(([state,title,duration_secs])=>({state,title,start_ts:ts,end_ts:ts+=duration_secs,duration_secs,category_label:title,category:state==='studying'?'notes_reading':'social_gaming'}))
+   data[date]=[ ['studying','Lecture notes',[2100,900,1560,1980,1500,900,540][i]],['distracted','Social media',720],['neutral','Dashboard',360],['idle','Away',120],['studying','Problem set',1500]].map(([state,title,duration_secs])=>({state,title,start_ts:ts,end_ts:ts+=duration_secs,duration_secs,category_label:title,category:state==='studying'?'notes_reading':'social_gaming'}))
   }
   localStorage.setItem('pulse.blocks.local',JSON.stringify(data))
  })
  await p.reload()
  assert.match(await p.title(),/^Screen off · 1:00:00/)
+ assert.equal(await p.textContent('#ringTime'),'1h')
+ assert.deepEqual(await p.locator('.activity-key b').allTextContents(),['75%','15%','8%','2%'])
+ assert.match(await p.locator('#activityArc').evaluate(el=>getComputedStyle(el).backgroundImage),/conic-gradient/)
  for(const width of [1280,861,750,390,320]){
   await p.setViewportSize({width,height:950})
   await p.evaluate(()=>scrollTo(0,0))
+  assert(await p.locator('.activity-summary').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   if([1280,390,320].includes(width))await p.screenshot({path:'tests/study'+width+'.png'})
   console.log(width,await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,...Array.from(study.shadowRoot.querySelectorAll('.card,.pulseNav,.stat-row,.scene-top')).filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.className)]))
  }

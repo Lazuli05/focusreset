@@ -45,6 +45,8 @@
 
 ![StudyPulse dashboard with sample study time and focus data](docs/study.png)
 
+The **activity ring** shows study time in the center. The colors show how much of the selected day’s tracked time went to studying, distraction, neutral activity and idle time. The ring and timeline use this device’s log because neutral and idle time stay local. The goal bar includes synced study time.
+
 Choose **Study tracker** to see your last seven days. Open **Daily log → History** for earlier dates. Start a Pomodoro to log focus time manually. On supported desktop browsers, **Start Screen Tracking** lets you pick a window or display for local activity classification. Check a classification and adjust your rules when it gets something wrong.
 
 **Focus %** divides study time by study plus distracted time. One hour of studying and 12 minutes distracted gives 83%. Idle, neutral and break time stay out of the calculation. Screen tracking treats the Unscroll dashboard itself as neutral. A timer alone counts active focus minutes as studying, so a timer-only day can show 100%. This is an estimate based on logged activity.
