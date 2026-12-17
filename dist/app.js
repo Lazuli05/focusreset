@@ -63,7 +63,7 @@ $('volume').oninput=e=>{pref.volume=+e.target.value;audio();sounds()}
 $('settings').onclick=()=>$('options').showModal()
 sounds()
 document.addEventListener('pointerdown',audio,{once:true})
-const presets=[[15,3,'Gentle ramp'],[25,5,'Classic'],[50,10,'Deep work'],[...pref.custom,'Custom']]
+const presets=[[15,3],[25,5],[50,10],pref.custom]
 let running=false,rest=false,deadline=0,remaining,total,stage=-1,stepEnd,stepMs,stepLeft,paused,startPreset=0
 function wanted(){return !document.hidden&&(stage>=0||running&&!rest)}
 async function wake(){
@@ -84,8 +84,8 @@ function setDuration(i){
 setDuration(pref.long)
 bind($('duration'),setDuration)
 function buttons(el,i){
- const list=el.id==='ramps'&&draft?[...presets.slice(0,3),[...draft,'Custom']]:presets
- el.innerHTML=list.map(([m,b,n],j)=>'<button type="button" title="'+n+' · '+m+' min focus · '+b+' min break">'+(j===3?'Custom':m+' min')+'</button>').join('')
+ const list=el.id==='ramps'&&draft?[...presets.slice(0,3),draft]:presets
+ el.innerHTML=list.map(([m,b],j)=>'<button type="button" title="'+m+' min focus · '+b+' min break">'+(j===3?'Custom':m+' min')+'</button>').join('')
  mark(el,i)
  bind(el,j=>j===3?editLength():selectLength(j))
  if(el.id==='ramps')$('rampInfo').textContent=list[i][0]+' min focus · '+list[i][1]+' min break'
@@ -111,7 +111,7 @@ $('lengthForm').onsubmit=e=>{
  const values=[+$('work').value,+$('restTime').value]
  $('custom').close()
  if(stage===4){draft=values}
- else{pref.custom=values;presets[3]=[...values,'Custom']}
+ else{pref.custom=values;presets[3]=values}
  selectLength(3)
 }
 let draft
@@ -123,10 +123,10 @@ function display(){
  if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'unscroll.study'}
 }
 function render(){
- let [m,b,name]=presets[pref.preset]
+ let [m,b]=presets[pref.preset]
  let state=rest?'break':running?'focus':'idle'
  document.body.dataset.state=state
- $('phase').textContent=rest?'Break':remaining<total&&!running?'Paused':name
+ $('phase').textContent=rest?'Break':remaining<total&&!running?'Paused':'Focus'
  $('caption').textContent=rest?m+' min focus next':b+' min break'
  $('go').innerHTML=icon(running?'pause':'play')+(running?'Pause':remaining<total?'Resume':rest?'Start break':'Start focus')
  $('rewind').title=rest?'End break':'Reset timer'
@@ -187,7 +187,7 @@ function next(n,base=Date.now()){
  buttons($('ramps'),startPreset)
  content.querySelector('form').onsubmit=e=>{
  e.preventDefault()
- if(startPreset===3&&draft){pref.custom=draft;presets[3]=[...draft,'Custom'];buttons($('presets'),3)}
+ if(startPreset===3&&draft){pref.custom=draft;presets[3]=draft;buttons($('presets'),3)}
  $('task').value=$('first').value.trim();exitGuide();reset(startPreset);play();$('timer').scrollIntoView({block:'center'});$('go').focus({preventScroll:true})
  }
  }else{

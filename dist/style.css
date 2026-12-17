@@ -49,7 +49,7 @@ small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 #timer h2{font-size:26px}
 #timer .row{margin-right:-8px}
 .dial{flex:1;min-height:286px;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;background:radial-gradient(circle,#69ffe809,transparent 65%);margin:0 auto;width:100%}
-.dial svg{position:absolute;height:100%;width:100%;inset:0;transform:rotate(-90deg);fill:none;stroke:#343a41;stroke-width:7;stroke-dasharray:.27 .73}
+.dial svg{pointer-events:none;position:absolute;height:100%;width:100%;inset:0;transform:rotate(-90deg);fill:none;stroke:#343a41;stroke-width:7;stroke-dasharray:.27 .73}
 #arc{stroke:var(--accent);mask:conic-gradient(from 90deg,black var(--remaining,100%),transparent 0)}
 #phase{text-transform:uppercase;letter-spacing:.17em;font-size:12px;font-weight:650;color:var(--accent)}
 #digits{font-size:74px;line-height:1.22;letter-spacing:-.055em;font-weight:480;font-variant-numeric:tabular-nums;margin:1px 0 6px}
@@ -104,8 +104,7 @@ main{display:flex;flex-direction:column;max-width:480px;margin-top:12px}
 .hero{margin:-20px -20px 0;padding:82px 20px 0}
 strong{font-size:18px;gap:6px}
 strong svg{width:27px}
-.tools{gap:0}
-.tools button{width:36px}
+.tools{gap:6px}
 #count{padding-right:8px;font-size:13px;margin-right:3px;gap:5px}
 #count i{display:none}
 .choices button{padding:12px;gap:11px}
@@ -157,7 +156,8 @@ article aside b{display:block;color:var(--mint);margin-bottom:4px}
 article nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:22px 0 32px}
 @media(max-width:690px){
 #noise span,#count{display:none}
-#noise{padding:0 9px}
+#noise{width:40px;padding:0}
+.tools{gap:0}
 .research{margin-right:4px;padding:0 10px}
 .more{padding:16px;gap:12px;font-size:16px}
 .more i:last-child svg{width:17px}
@@ -178,7 +178,7 @@ header strong{gap:7px;white-space:nowrap;font-size:23px;letter-spacing:-.055em}
  header strong{font-size:19px;gap:4px}
  header strong svg{width:26px;height:26px}
  #duration button,#presets button,#ramps button{min-height:40px}
- .tools button,#noise{width:40px;padding:0}
+ .tools button{width:40px;padding:0}
  .research{height:38px;margin-right:2px}
 }
 @media(max-width:400px){.research i{display:none}}
@@ -192,7 +192,7 @@ header strong{gap:7px;white-space:nowrap;font-size:23px;letter-spacing:-.055em}
  #digits{font-size:58px}
 }
 
-#science{scroll-margin-top:20px}
+#science{scroll-margin-top:20px;margin-bottom:40px}
 .more{list-style:none;cursor:pointer;line-height:1.4}
 .more::-webkit-details-marker{display:none}
 .more small{margin-top:4px}

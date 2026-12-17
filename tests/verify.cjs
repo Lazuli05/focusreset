@@ -7,11 +7,33 @@ const assert=require('node:assert')
  p.setDefaultTimeout(3000)
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(require('url').pathToFileURL(process.cwd()+'/dist/index.html').href)
- for(const [width,height] of [[1280,800],[320,568],[360,740],[430,932],[390,844]]){
+ for(const [width,height] of [[1440,900],[1280,800],[1024,768],[801,850],[800,850],[750,850],[691,850],[690,850],[320,568],[360,740],[430,932],[390,844]]){
  await p.setViewportSize({width,height});await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)})
  if([1280,390,320].includes(width))await p.screenshot({path:'tests/'+width+'.png'})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  assert(await p.evaluate(()=>document.querySelector('header strong').getBoundingClientRect().right<=document.querySelector('.tools').getBoundingClientRect().left))
+ assert(await p.evaluate(()=>{
+  const tools=[...document.querySelectorAll('.tools > *')].filter(el=>el.offsetWidth)
+  return tools.every((el,i)=>{
+   const box=el.getBoundingClientRect()
+   return (!i||tools[i-1].getBoundingClientRect().right<=box.left)&&
+    [...el.children].every(child=>!child.offsetWidth||child.getBoundingClientRect().left>=box.left&&child.getBoundingClientRect().right<=box.right)
+  })
+ }), 'Header content overlaps at '+width)
+ await p.locator('#presets').scrollIntoViewIfNeeded()
+ for(const [label,value] of [['25 min','25:00'],['50 min','50:00'],['15 min','15:00'],['Custom',null]]){
+  const button=p.locator('#presets button',{hasText:label})
+  const box=await button.boundingBox()
+  await p.mouse.click(box.x+box.width/2,box.y+box.height/2)
+  if(value){
+   assert.equal(await p.innerText('#digits'),value,'Preset '+label+' at '+width)
+   assert.equal(await button.getAttribute('aria-pressed'),'true')
+   assert.equal(await p.innerText('#phase'),'FOCUS')
+  }else{
+   assert(await p.isVisible('#custom'))
+   await p.keyboard.press('Escape')
+  }
+ }
  await p.click('#noise')
  assert(await p.evaluate(()=>mixer.scrollWidth<=mixer.clientWidth))
  await p.keyboard.press('Escape')
