@@ -182,10 +182,30 @@ const pulse=(()=>{
   try {
     navigator.mediaDevices?.setCaptureHandleConfig?.({handle:'unscroll-dashboard',permittedOrigins:[location.origin]})
   } catch {}
-  function showingDashboard(track){
-    if(track.getCaptureHandle?.()?.handle==='unscroll-dashboard')return true
-    if(track.getSettings().displaySurface==='browser'&&track.getCaptureHandle)return false
-    return !document.hidden && document.hasFocus()
+  const OWN_SITE='unscroll.study'
+  const capturingThisTab=track=>track.getCaptureHandle?.()?.handle==='unscroll-dashboard'
+  const wordsOf=text=>text.toLowerCase().match(/[a-z]{3,}/g)||[]
+  let dashboardVocabulary=new Set(),dashboardVocabularyAt=0
+  function currentDashboardVocabulary(){
+    if(Date.now()-dashboardVocabularyAt<10000)return dashboardVocabulary
+    const ownInterface=root.querySelector('.app').cloneNode(true)
+    ownInterface.querySelectorAll('#whyPanel,#breakdownBody,#nowTitle,#nowSub,#tlHover,#previewFrame').forEach(el=>el.remove())
+    const pageText=['header','.switchbar','#reset','#timer','#progressHub'].map(sel=>document.querySelector(sel)?.innerText||'').join(' ')
+    dashboardVocabulary=new Set(wordsOf(ownInterface.textContent+' '+pageText))
+    dashboardVocabularyAt=Date.now()
+    return dashboardVocabulary
+  }
+  function withoutDashboardText(lines){
+    const vocabulary=currentDashboardVocabulary()
+    const kept=[]
+    let dashboardLines=0
+    for(const line of lines){
+      const words=wordsOf(line)
+      const ownWords=words.filter(word=>vocabulary.has(word)).length
+      if(words.length&&ownWords>=words.length*0.7)dashboardLines++
+      else kept.push(line)
+    }
+    return {text:kept.join('\n'),dashboardLines}
   }
   function dashboardFrame(){
     return {state:'neutral',category:'tracker_ui',categoryLabel:'This dashboard',label:'unscroll.study',app:'self',appName:'unscroll.study',kind:'self',
@@ -196,9 +216,11 @@ const pulse=(()=>{
     if(!app)return {app:'unknown',appName:'Unrecognized window',kind:'unknown',categoryLabel:'App not read'}
     return {app:app.key,appName:app.name,kind:app.kind,categoryLabel:app.kind==='site'?(app.browser?'Website · '+app.browser:'Website'):'App'}
   }
-  function classifyFrame(ocrText, wordCount, visual, staticSecs, app) {
+  function classifyFrame(ocrText, wordCount, visual, staticSecs, app, dashboardLines=0) {
     const auto=classifyContent(ocrText, wordCount, visual, staticSecs)
     if(auto.state==='idle')return {...auto,auto:'idle'}
+    const onlyDashboardReadable=dashboardLines>0&&wordCount<12&&(!app||app.browserOnly)
+    if(onlyDashboardReadable)return dashboardFrame()
     const who=appInfo(app)
     const found=app?[{label:`Detected ${app.name} from the ${app.via}`,impact:0}]:[]
     const mark=app&&appMarks[app.key]
@@ -216,7 +238,6 @@ const pulse=(()=>{
     return {...auto,...who,auto:auto.state,label:who.appName,signals:[...found,...auto.signals].slice(0,5),summary}
   }
   function classifyContent(ocrText, wordCount, visual, staticSecs) {
-    if(/studypulse|unscroll[.\s]*study/i.test(ocrText)&&/screen tracking|tracking settings|focus score|sync & friends/i.test(ocrText))return dashboardFrame()
     const isRest = pomo.phase === 'rest' && pomo.running;
     if (staticSecs >= settings.idleTimeoutSecs) {
       return {
@@ -483,7 +504,7 @@ const pulse=(()=>{
     }
     saveJson(STORE_BLOCKS, allBlocks);
     if (lastCls && lastCls.app === key) {
-      lastCls = classifyFrame(cachedOcrText, cachedOcrWords, lastVisual, staticSecs, cachedApp);
+      lastCls = classifyFrame(cachedOcrText, cachedOcrWords, lastVisual, staticSecs, cachedApp, cachedDashboardLines);
       showFrame(lastCls);
     }
     renderDashboard();
@@ -493,7 +514,7 @@ const pulse=(()=>{
 
   let mediaStream = null, tickWorker = null, lastSampleTs = 0, staticSecs = 0, afkBackfilled = false;
   let lastCls = null, lastVisual = { frameDelta: 1, centerMotion: 0, highSatRatio: 0, bimodalContrast: 0 };
-  let cachedApp = null, cachedAppAt = 0;
+  let cachedApp = null, cachedAppAt = 0, cachedDashboardLines = 0;
   const stripCanvas = document.createElement('canvas');
   async function readTopStrip(video) {
     const h = Math.round(video.videoHeight * 0.13);
@@ -551,7 +572,7 @@ const pulse=(()=>{
   function stopScreenTracking() {
     if (tickWorker) { tickWorker.postMessage('stop'); tickWorker.terminate(); tickWorker = null; }
     if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
-    $('capVideo').srcObject = null; cachedOcrText='';cachedOcrWords=0;lastCls=null;cachedApp=null;cachedAppAt=0;
+    $('capVideo').srcObject = null; cachedOcrText='';cachedOcrWords=0;lastCls=null;cachedApp=null;cachedAppAt=0;cachedDashboardLines=0;
     $('whyOcr').textContent='Screen sharing stopped.'
     $('whyReasons').replaceChildren()
     $('trackBtn').classList.remove('stop-btn');
@@ -585,7 +606,7 @@ const pulse=(()=>{
 
     const visual = analyzeCanvasFrame(pCtx, prevCanvas.width, prevCanvas.height);
 
-    const selfView=showingDashboard(mediaStream.getVideoTracks()[0])
+    const selfView=capturingThisTab(mediaStream.getVideoTracks()[0])
     if(selfView){
       cachedOcrText='';cachedOcrWords=0;lastOcrAt=0
     }
@@ -613,19 +634,22 @@ const pulse=(()=>{
       const source=mediaStream
       const screenChangedALot = visual.frameDelta > 0.2
       tessWorker.recognize(ocrCanvas).then(({ data }) => {
-        if(!settings.ocrEnabled||mediaStream!==source||showingDashboard(source.getVideoTracks()[0]))return
-        cachedOcrText = (data && data.text) || '';
+        if(!settings.ocrEnabled||mediaStream!==source||capturingThisTab(source.getVideoTracks()[0]))return
+        const lines = data && data.lines ? data.lines.map(l => l.text) : ((data && data.text) || '').split('\n');
+        const content = withoutDashboardText(lines);
+        cachedOcrText = content.text;
+        cachedDashboardLines = content.dashboardLines;
         cachedOcrWords = cachedOcrText.split(/\s+/).filter(Boolean).length;
         return readTopStrip(video).then(lines => {
           if (mediaStream !== source) return;
-          const app = window.identifyApp ? window.identifyApp(lines) : null;
+          const app = window.identifyApp ? window.identifyApp(lines, { ignoreSites: [OWN_SITE] }) : null;
           if (app) { cachedApp = app; cachedAppAt = Date.now(); }
           else if (screenChangedALot || Date.now() - cachedAppAt > 20000) cachedApp = null;
         });
       }).catch(() => {}).finally(() => { ocrBusy = false; });
     }
 
-    const cls = selfView ? dashboardFrame() : classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs, settings.ocrEnabled ? cachedApp : null);
+    const cls = selfView ? dashboardFrame() : classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs, settings.ocrEnabled ? cachedApp : null, cachedDashboardLines);
     lastCls = cls; lastVisual = visual;
     if(!(rest&&running)&&stage<0)recordBlock(nowTs,dt,cls);
     showFrame(cls);

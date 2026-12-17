@@ -5,15 +5,13 @@ const FIRST_MENU_WORD=/^(file|fiie|flle|fi1e|shell|edit|fdit|edlt)$/
 const SECOND_MENU_WORD=/^(edit|fdit|edlt|view|vlew|selection|window|shell|go|format|insert)$/
 const WINDOW_BUTTONS=/\s*[—–-]?\s*[0oO□☐▢]\s*[x×✕X]{1,2}\s*$/
 
-function lastDomainIn(text){
+function domainsIn(text){
   const fixed=text.replace(/\bh\w{1,3}s?:?\/\/?/gi,' ').replace(/[“”"'|]/g,' ')
-  let domain=null
+  const domains=[]
   for(const m of fixed.matchAll(/(?:^|[\s(<«])(?:www\.)?((?:[a-z0-9][a-z0-9-]*\.)+([a-z]{2,10}))(?=$|[\/:\s?#>)»])/gi)){
-    const tld=m[2].toLowerCase()
-    if(!TLDS.has(tld))continue
-    domain=m[1].toLowerCase().replace(/^www\./,'')
+    if(TLDS.has(m[2].toLowerCase()))domains.push(m[1].toLowerCase().replace(/^www\./,''))
   }
-  return domain
+  return domains
 }
 
 function menuBarApp(line){
@@ -49,7 +47,8 @@ const looksLikeFileName=name=>/\.[a-z0-9]{1,5}$/i.test(name)
 
 function trimSymbols(name){return name.replace(/^[^a-z0-9]+|[^a-z0-9+)]+$/gi,'')}
 
-function identifyApp(topStripLines){
+function identifyApp(topStripLines,{ignoreSites=[]}={}){
+  const wanted=domains=>domains.filter(domain=>!ignoreSites.includes(domain)).at(-1)
   const sorted=[...topStripLines].filter(l=>l.text&&l.text.trim()).sort((a,b)=>a.top-b.top)
   let menuApp=null
   if(sorted.length)menuApp=menuBarApp(sorted[0].text.trim())
@@ -57,10 +56,10 @@ function identifyApp(topStripLines){
   const isBrowser=name=>BROWSERS.includes(name.toLowerCase())
   if(menuApp&&!isBrowser(menuApp))return {key:'app:'+menuApp.toLowerCase(),name:menuApp,kind:'app',via:'menu bar'}
   let site=null
-  for(const l of sorted)site=lastDomainIn(l.text)||site
-  if(!site)for(const l of sorted)site=domainMissingItsDot(l.text)||site
+  for(const l of sorted)site=wanted(domainsIn(l.text))||site
+  if(!site)for(const l of sorted)site=wanted([domainMissingItsDot(l.text)].filter(Boolean))||site
   if(site)return {key:'site:'+site,name:site,kind:'site',browser:menuApp||'',via:'address bar'}
-  if(menuApp)return {key:'app:'+menuApp.toLowerCase(),name:menuApp,kind:'app',via:'menu bar'}
+  if(menuApp)return {key:'app:'+menuApp.toLowerCase(),name:menuApp,kind:'app',via:'menu bar',browserOnly:true}
   for(const l of sorted){
     const app=titleBarApp(l.text.trim())
     if(app){const name=trimSymbols(app);if(name)return {key:'app:'+name.toLowerCase(),name,kind:'app',via:'title bar'}}
