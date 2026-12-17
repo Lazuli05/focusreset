@@ -3,7 +3,7 @@ const pulse=(()=>{
   const host=document.getElementById('study')
   const root=host.attachShadow({mode:'open'})
   const sheet=document.createElement('link')
-  sheet.rel='stylesheet';sheet.href='pulse.css?v=5'
+  sheet.rel='stylesheet';sheet.href='pulse.css?v=6'
   root.append(sheet,document.getElementById('pulseTemplate').content.cloneNode(true))
   const $=id=>root.getElementById(id)
   const pomo={get phase(){return rest?'rest':'focus'},get running(){return running}}
@@ -465,7 +465,7 @@ const pulse=(()=>{
     }
     try {
       mediaStream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 1, max: 2 }, width: { ideal: 1280 } },
+        video: { frameRate: { ideal: 1, max: 2 }, width: { ideal: 1280 }, displaySurface: 'monitor' },
         audio: false,
       });
     } catch (_) {
@@ -481,6 +481,7 @@ const pulse=(()=>{
 
     prevThumb = null; staticSecs = 0; afkBackfilled = false; lastSampleTs = Math.floor(Date.now() / 1000);
     $('trackBtn').classList.add('stop-btn');
+    $('shareNote').hidden = true;
     $('trackBtn').innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop Screen Tracking</span>`;
     $('quickOverride').style.display = 'flex';
     $('previewCanvas').style.display = 'block';
@@ -500,6 +501,7 @@ const pulse=(()=>{
     $('whyOcr').textContent='Screen sharing stopped.'
     $('whyReasons').replaceChildren()
     $('trackBtn').classList.remove('stop-btn');
+    $('shareNote').hidden = false;
     $('trackBtn').innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Start Screen Tracking</span>`;
     $('quickOverride').style.display = 'none';
     $('previewCanvas').style.display = 'none';
@@ -973,7 +975,7 @@ const pulse=(()=>{
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings()})
   const available=!!navigator.mediaDevices?.getDisplayMedia
   if(!available){
-    $('trackBtn').disabled=true;$('trackBtn').textContent='Screen sharing unavailable'
+    $('trackBtn').disabled=true;$('trackBtn').textContent='Screen sharing unavailable';$('shareHow').hidden=true
     $('nowSub').textContent='Use the timer to log study time here. Screen tracking needs a supported desktop browser.'
   }
   renderDashboard()
