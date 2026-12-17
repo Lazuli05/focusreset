@@ -224,3 +224,6 @@ header strong{gap:7px;white-space:nowrap;font-size:23px;letter-spacing:-.055em}
 #mind .done span{text-decoration:line-through;color:var(--dim)}
 #mind .clear button{min-height:32px;font-size:13px;color:var(--mint);padding:0 4px;margin-top:2px}
 #content textarea+small{margin-top:8px}
+.partner{margin:0}
+.partner a{font-weight:600;text-decoration:none;white-space:nowrap}
+.partner a:hover{text-decoration:underline}
