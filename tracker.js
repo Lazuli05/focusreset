@@ -3,7 +3,7 @@ const pulse=(()=>{
   const host=document.getElementById('study')
   const root=host.attachShadow({mode:'open'})
   const sheet=document.createElement('link')
-  sheet.rel='stylesheet';sheet.href='pulse.css'
+  sheet.rel='stylesheet';sheet.href='pulse.css?v=5'
   root.append(sheet,document.getElementById('pulseTemplate').content.cloneNode(true))
   const $=id=>root.getElementById(id)
   const pomo={get phase(){return rest?'rest':'focus'},get running(){return running}}
@@ -639,19 +639,47 @@ const pulse=(()=>{
   }
 
   let others=[]
+  function renderActivityRing(d,hasRemote){
+    // Only this device has a complete breakdown, including idle and neutral seconds.
+    const seconds=[d.study,d.dist,d.neutral,d.idle]
+    const colors=['var(--mint)','var(--coral)','#96aac7','var(--amber)']
+    const ids=['shareStudy','shareDist','shareNeutral','shareIdle']
+    const total=seconds.reduce((a,b)=>a+b,0)
+    const exact=seconds.map(s=>s*100/(total||1))
+    const shares=exact.map(Math.floor)
+    const order=[0,1,2,3].sort((a,b)=>(exact[b]-shares[b])-(exact[a]-shares[a]))
+    const remainder=total?100-shares.reduce((a,b)=>a+b,0):0
+    for(let i=0;i<remainder;i++)shares[order[i]]++
+    let end=0
+    const stops=seconds.map((s,i)=>{
+      const start=end
+      end+=exact[i]
+      const item=$(ids[i])
+      item.textContent=total?shares[i]+'%':'—'
+      item.parentElement.title=fmtDur(s)
+      return colors[i]+' '+start+'% '+end+'%'
+    })
+    $('activityArc').style.background=total?'conic-gradient('+stops.join(',')+')':''
+    const label=fmtDur(d.study)
+    $('ringTime').textContent=label
+    $('ringTime').classList.toggle('long-time',label.length>6)
+    $('ringCaption').textContent=hasRemote?'Studied here':'Studied'
+    return shares.map(value=>total?value+'%':'—')
+  }
   function renderDashboard() {
     updateTabTitle()
     const today = localDateStr();
     $('dateLabel').textContent = selectedDate === today ? 'Today' : selectedDate;
     const d = summarizeDay(selectedDate);
     const localStudy=d.study,localDist=d.dist
-    for(const x of others)if(x.date===selectedDate){d.study+=x.study;d.dist+=x.dist}
+    const synced=others.filter(x=>x.date===selectedDate)
+    const shares=renderActivityRing(d,synced.length>0)
+    for(const x of synced){d.study+=x.study;d.dist+=x.dist}
     d.focusScore=Math.round(100*d.study/(d.study+d.dist||1))
 
     const goalSecs = Math.max(60, (settings.dailyGoalMins || 180) * 60);
     const pct = Math.min(1, d.study / goalSecs);
-    $('ringTime').textContent = fmtDur(d.study);
-    $('ringGoal').textContent = `of ${fmtDur(goalSecs)} goal`;
+    $('ringGoal').textContent = synced.length ? `All devices · ${fmtDur(d.study)} of ${fmtDur(goalSecs)}` : `Daily goal · ${fmtDur(goalSecs)}`;
     $('goalPct').textContent = `${Math.round(pct * 100)}%`;
     $('goalFill').style.width = `${(pct * 100).toFixed(1)}%`;
 
@@ -709,12 +737,11 @@ const pulse=(()=>{
       $('tlHover').textContent = 'Hover any segment or gap to inspect';
     }
 
-    const totalT = d.study + d.dist + d.neutral + d.idle;
-    const pOf = (v) => totalT > 0 ? Math.round((v / totalT) * 100) : 0;
     $('tlLegend').innerHTML = `
-      <span class="leg-item"><span class="leg-dot s"></span> Studying ${pOf(d.study)}%</span>
-      <span class="leg-item"><span class="leg-dot d"></span> Distracted ${pOf(d.dist)}%</span>
-      <span class="leg-item"><span class="leg-dot a"></span> AFK ${pOf(d.idle)}%</span>
+      <span class="leg-item"><span class="leg-dot s"></span> Studying ${shares[0]}</span>
+      <span class="leg-item"><span class="leg-dot d"></span> Distracted ${shares[1]}</span>
+      <span class="leg-item"><span class="leg-dot n"></span> Neutral ${shares[2]}</span>
+      <span class="leg-item"><span class="leg-dot a"></span> Idle ${shares[3]}</span>
       ${sleepSecs >= 60 ? `<span class="leg-item"><span class="leg-dot g"></span> Paused / Closed ${fmtDur(sleepSecs)}</span>` : ''}
     `;
 

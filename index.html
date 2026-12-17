@@ -89,11 +89,21 @@
       </div>
 
       <div id="goalBox" class="goal-box" title="Click to change daily study goal">
-        <div class="goal-top">
-          <div>
-            <span id="ringTime" class="goal-big num">0m</span>
-            <span id="ringGoal" class="goal-of num">of 3h goal</span>
+        <div class="activity-summary" role="group" aria-label="Share of tracked time on this device">
+          <div class="time-ring">
+            <div id="activityArc" aria-hidden="true"></div>
+            <span id="ringTime" class="goal-big num">0s</span>
+            <span id="ringCaption">Studied</span>
           </div>
+          <div class="activity-key num">
+            <div><span class="leg-dot s"></span>Studying<b id="shareStudy">—</b></div>
+            <div><span class="leg-dot d"></span>Distracted<b id="shareDist">—</b></div>
+            <div><span class="leg-dot n"></span>Neutral<b id="shareNeutral">—</b></div>
+            <div><span class="leg-dot a"></span>Idle<b id="shareIdle">—</b></div>
+          </div>
+        </div>
+        <div class="goal-top">
+          <span id="ringGoal" class="goal-of num">Daily goal · 3h</span>
           <span id="goalPct" class="goal-pct num">0%</span>
         </div>
         <div class="goal-track"><div id="goalFill" class="goal-fill"></div></div>
@@ -372,6 +382,6 @@
 </div></dialog>
 <div class="sr" id="notice" role="status"></div>
 <link rel="stylesheet" href="workspace.css">
-<script defer src="tracker.js?v=4"></script>
+<script defer src="tracker.js?v=5"></script>
 <script defer src="workspace.js?v=4"></script>
 </html>
