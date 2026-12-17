@@ -3,7 +3,7 @@
 body{margin:0;background:radial-gradient(ellipse 75% 680px at 50% 0,var(--glow),transparent),#080a0e;color:#f5f7fa;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI Variable",system-ui,sans-serif}
 body[data-state=focus]{--glow:#11685a52}
 body[data-state=break]{--glow:#1e5c9055;--accent:var(--blue)}
-button,input{font:inherit;color:inherit;background:none;border:0;min-width:0}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;min-width:0}
 button,a,label:has(input[type=checkbox]),summary{cursor:pointer}
 button,strong,.tools,.row,.actions,.more,header,.entry,#options label,i{display:flex;align-items:center;justify-content:center;gap:10px}
 button{border-radius:13px;min-height:42px;font-weight:550;transition:background .18s,color .18s}
@@ -53,7 +53,7 @@ small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 #arc{stroke:var(--accent);mask:conic-gradient(from 90deg,black var(--remaining,100%),transparent 0)}
 #phase{text-transform:uppercase;letter-spacing:.17em;font-size:12px;font-weight:650;color:var(--accent)}
 #digits{font-size:74px;line-height:1.22;letter-spacing:-.055em;font-weight:480;font-variant-numeric:tabular-nums;margin:1px 0 6px}
-.entry,#content input[type=text]{width:100%;padding:12px 16px;background:#080a0d66;border:1px solid var(--line);border-radius:12px}
+.entry,#content input[type=text],#content textarea{width:100%;padding:12px 16px;background:#080a0d66;border:1px solid var(--line);border-radius:12px}
 .entry{color:var(--dim);height:46px}
 .entry input{flex:1;color:white}
 input::placeholder{color:#98a1af}
@@ -213,3 +213,14 @@ header strong{gap:7px;white-space:nowrap;font-size:23px;letter-spacing:-.055em}
  #guide #content:has(#phoneAway){padding:12px 0}
  #guide #content:has(#phoneAway) p{margin:8px auto 12px}
 }
+#content textarea{display:block;resize:none;color:white;line-height:1.6;outline:none}
+#content textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#content #skipMind{width:100%;margin-top:8px;color:var(--dim)}
+.taskbox{border:1px solid var(--line);border-radius:12px;background:#080a0d66}
+.taskbox .entry{border:0;background:none}
+#mind{list-style:none;margin:0;padding:6px 16px 10px;border-top:1px solid var(--line)}
+#mind label{display:flex;align-items:center;gap:12px;padding:6px 0;font-size:15px;color:#dce2eb;cursor:pointer}
+#mind input{width:17px;height:17px;flex:none;accent-color:var(--mint);margin:0 1px}
+#mind .done span{text-decoration:line-through;color:var(--dim)}
+#mind .clear button{min-height:32px;font-size:13px;color:var(--mint);padding:0 4px;margin-top:2px}
+#content textarea+small{margin-top:8px}

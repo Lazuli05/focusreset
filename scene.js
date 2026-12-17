@@ -1,4 +1,3 @@
-// Seeded landscape, drawn locally at high resolution.
 function landscape(canvas){
  const c=canvas.getContext('2d'),w=canvas.width=1200,h=canvas.height=400
  let seed=540

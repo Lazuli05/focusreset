@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://unscroll.study/"><img src="docs/dashboard.png" alt="The five-step Quick reset beside a 15-minute Pomodoro with Draw the circuit for problem 4 as the first step"></a>
+  <a href="https://unscroll.study/"><img src="docs/dashboard.png" alt="The Quick reset beside a 15-minute Pomodoro with Draw the circuit for problem 4 as the first step"></a>
 </p>
 <p align="center"><sub>Quick reset and Pomodoro with a sample task. Start with either one.</sub></p>
 
@@ -47,7 +47,7 @@
 
 The **activity ring** shows study time in the center. The colors show how much of the selected day’s tracked time went to studying, distraction, neutral activity and idle time. The ring and timeline use this device’s log because neutral and idle time stay local. The goal bar includes synced study time.
 
-Choose **Study tracker** to see your last seven days. Open **Daily log → History** for earlier dates. Start a Pomodoro to log focus time manually. On supported desktop browsers, **Start Screen Tracking** lets you pick a window or display for local activity classification. Check a classification and adjust your rules when it gets something wrong.
+Choose **Study tracker** to see your last seven days. Open **Daily log → History** for earlier dates. Start a Pomodoro to log focus time manually. On supported desktop browsers, **Start Screen Tracking** asks you to share your entire screen. The tracker reads the macOS menu bar, a browser address bar or a Windows title bar to name the app or website in front, such as **Claude** (the desktop app) or **claude.ai** (a browser tab). **Breakdown → Apps & sites** lists each one with the time spent. Mark any of them **Studying**, **Neutral** or **Distraction**, and earlier time on that app updates too. Unmarked apps are guessed from on-screen words.
 
 **Focus %** divides study time by study plus distracted time. One hour of studying and 12 minutes distracted gives 83%. Idle, neutral and break time stay out of the calculation. Screen tracking treats the Unscroll dashboard itself as neutral. A timer alone counts active focus minutes as studying, so a timer-only day can show 100%. This is an estimate based on logged activity.
 
@@ -64,20 +64,21 @@ In Study tracker mode, the browser tab shows your current status and today's cum
 
 | Step | Quick | Full |
 | --- | ---: | ---: |
+| Write down what’s on your mind (optional) | your pace | your pace |
 | Silence alerts and close feeds | 10s | 15s |
 | Follow the breathing circle | 30s · 3 breaths | 60s · 6 breaths |
 | Look away or close your eyes | 20s | 45s |
 | Rest your gaze on one dot | 20s | 45s |
 | Choose your first action | 10s | 15s |
 
-The last row is a suggested planning window. Choose **Start focus** to start a Pomodoro. On a phone, **I’ll turn my phone off and start** lets you finish without a timer. You turn the phone off yourself.
+The first step holds up to five worries or tasks. They appear under your first step on the timer card, where you can check each one off. The last row is a suggested planning window. Choose **Start focus** to start a Pomodoro. On a phone, **I’ll turn my phone off and start** lets you finish without a timer. You turn the phone off yourself.
 
 The breathing cue borrows from [Balban et al.’s study of structured breathing](https://pubmed.ncbi.nlm.nih.gov/36630953/). The first-step prompt pairs a cue with an action, a technique called an [implementation intention](https://doi.org/10.1080/10463283.2024.2334563). The studies tested individual techniques. The exact 90-second and three-minute routines haven’t been validated as a whole. [Read the research notes and seven sources](https://unscroll.study/#science).
 
 ### Under the Hood
 
 - **Timing** — The app calculates time left from a target timestamp. When a background tab wakes up, the clock catches up without counting missed ticks.
-- **Audio** — The Web Audio API generates stereo noise, individual raindrops and gusts locally. The filters start with samples from the end of each noise buffer to avoid a dip at the loop boundary.
+- **Audio** — The Web Audio API generates stereo noise, soft raindrops and gentle gusts locally. The filters start with samples from the end of each noise buffer to avoid a dip at the loop boundary.
 - **Artwork** — A seeded Canvas drawing builds the night sky, mountain ridges, trees and lake reflections from scratch.
 
 ---
@@ -110,6 +111,7 @@ app.js       Reset sequence, timer, settings and chimes
 ambient.js   Brown noise, rain and breeze synthesis
 scene.js     Procedural landscape
 tracker.js   StudyPulse activity classification and local timeline
+appid.js     Names the app or website from the top of a shared screen
 workspace.js View switching, daily history and leaderboards
 pulse.css    Tracker dashboard styling
 workspace.css Navigation, sync and daily log styling

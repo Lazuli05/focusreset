@@ -6,10 +6,10 @@
 <meta name="description" content="Shift from scrolling to a single task with a guided 90-second or three-minute focus reset and a quiet Pomodoro timer. Optional local screen tracking and friends.">
 <title>unscroll.study</title>
 <link rel="icon" id="favicon">
-<link rel="stylesheet" href="style.css?v=study-3">
+<link rel="stylesheet" href="style.css?v=study-4">
 <script defer src="scene.js"></script>
-<script defer src="ambient.js"></script>
-<script defer src="app.js?v=study-4"></script>
+<script defer src="ambient.js?v=2"></script>
+<script defer src="app.js?v=study-5"></script>
 <header>
   <strong><i data-i="logo"></i><span>unscroll<span class="suffix">.study</span></span></strong>
   <div class="tools"><a class="research" href="#science"><i data-i="book"></i>Science</a><span id="count"></span><button id="noise" title="Ambient sounds" aria-label="Ambient sounds" aria-haspopup="dialog"><i data-i="sound"></i><span>Sounds</span></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
@@ -25,6 +25,7 @@
 <section class="card" id="reset">
   <div class="hero"><canvas aria-hidden="true"></canvas><h1>Focus reset</h1><p>Take a breather before you start work.</p></div>
   <ol id="steps" aria-label="Guided reset steps">
+    <li>Note what’s on your mind<small></small></li>
     <li>Clear distractions<small></small></li>
     <li>Slow your breathing<small></small></li>
     <li>Take a quiet pause<small></small></li>
@@ -41,7 +42,7 @@
     <svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" pathLength="120"/><circle id="arc" cx="150" cy="150" r="142" pathLength="120"/></svg>
     <div id="phase"></div><button id="digits" title="Edit focus and break lengths" aria-label="Edit focus and break lengths">15:00</button><small id="caption"></small>
   </div>
-  <label class="entry"><i data-i="pen"></i><input id="task" maxlength="140" placeholder="What’s your first step?" aria-label="Your first step"></label>
+  <div class="taskbox"><label class="entry"><i data-i="pen"></i><input id="task" maxlength="140" placeholder="What’s your first step?" aria-label="Your first step"></label><ul id="mind" aria-label="On your mind" hidden></ul></div>
   <div class="actions"><button id="go"></button><button id="rewind" title="Reset timer" aria-label="Reset timer"><i data-i="reset"></i></button></div>
 </section>
 </main>
@@ -64,7 +65,6 @@
 <button id="resetLockBtn" class="reset-pill">Focus reset</button>
 </div>
   <section class="hero-grid">
-    <!-- Left Card: Local Screen Tracker + Today's Focus -->
     <div class="card tracker-card">
       <div class="scene-hero">
         <canvas id="sceneCanvas" class="bg-scene" aria-hidden="true"></canvas>
@@ -130,8 +130,13 @@
         </button>
         <div id="quickOverride" class="seg compact" style="display:none; width:auto;">
           <button id="markStudyNow">Studying</button>
+          <button id="markNeutralNow">Neutral</button>
           <button id="markDistNow">Distraction</button>
         </div>
+      </div>
+      <div id="shareNote" class="share-note">
+        <p id="shareHow"><b>Share your entire screen</b>, not a single tab or window, so the tracker can see whatever you switch to.</p>
+        <p><b>Absolutely NO data is processed online.</b> All study detection is done on your computer in the browser. The only online connections are a one-time download of the text-recognition engine and the study timer leaderboard. Don’t believe me? Disable your internet connection, the tracker will keep working.</p>
       </div>
 
       <div>
@@ -147,7 +152,6 @@
 
 <slot name="clock"></slot></section>
 <slot name="account"></slot>
-  <!-- Real Wall-Clock Timeline -->
   <section class="card">
     <div class="card-row" style="flex-wrap:wrap;">
       <span class="section-title">Device timeline</span>
@@ -168,34 +172,23 @@
     <div id="tlHover" class="tl-hover num">Start screen tracking or a Focus Pomodoro to build today’s timeline</div>
   </section>
 
-  <!-- Breakdown + Recent Activity -->
   <section class="bottom-grid">
     <div class="card">
       <div class="card-row">
         <span class="section-title">Breakdown</span>
         <div class="seg compact" id="breakdownTabs">
-          <button class="active" data-tab="subjects">Categories</button>
+          <button class="active" data-tab="subjects">Apps &amp; sites</button>
           <button data-tab="week">7 Days</button>
         </div>
       </div>
       <div id="breakdownBody"></div>
     </div>
 
-    <div class="card">
-      <div class="card-row">
-        <span class="section-title">Local activity</span>
-        <span id="recentCount" class="eyebrow num">Today</span>
-      </div>
-      <div id="feedList" class="feed-list">
-        <div class="empty">No tracked sessions yet today.</div>
-      </div>
-    </div>
   </section>
 
 <video id="capVideo" autoplay muted playsinline style="display:none;"></video>
 <canvas id="ocrCanvas" style="display:none;"></canvas>
 
-<!-- Settings Modal -->
 <div id="settingsBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="sheet">
     <div class="card-row">
@@ -381,7 +374,8 @@
 <div class="row" id="controls"><button id="pause"></button><span id="left"></span><button id="skip">Skip step</button></div>
 </div></dialog>
 <div class="sr" id="notice" role="status"></div>
-<link rel="stylesheet" href="workspace.css">
-<script defer src="tracker.js?v=5"></script>
+<link rel="stylesheet" href="workspace.css?v=2">
+<script defer src="appid.js?v=2"></script>
+<script defer src="tracker.js?v=8"></script>
 <script defer src="workspace.js?v=4"></script>
 </html>

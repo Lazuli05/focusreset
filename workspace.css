@@ -39,9 +39,10 @@ body.big .switchbar{visibility:hidden}
 
 #accountBtn{flex:none}
 .switchbar .seg{min-width:0}
-body:has(#study:not([hidden])) .switchbar,body:has(#study:not([hidden])) .more{width:min(1052px,calc(100% - 48px))}
+body:has(#study:not([hidden])) .more{width:min(1052px,calc(100% - 48px))}
+html{scrollbar-gutter:stable}
 @media(max-width:510px){
- .switchbar,body:has(#study:not([hidden])) .switchbar{width:92%;gap:8px}
+ .switchbar{width:92%;gap:8px}
  #accountBtn{padding:0 2px}
 }
 @media(max-width:355px){#accountBtn{max-width:62px;white-space:normal;line-height:1.25}}
