@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css?v=study-3">
 <script defer src="scene.js"></script>
 <script defer src="ambient.js"></script>
-<script defer src="app.js?v=study-3"></script>
+<script defer src="app.js?v=study-4"></script>
 <header>
   <strong><i data-i="logo"></i><span>unscroll<span class="suffix">.study</span></span></strong>
   <div class="tools"><a class="research" href="#science"><i data-i="book"></i>Science</a><span id="count"></span><button id="noise" title="Ambient sounds" aria-label="Ambient sounds" aria-haspopup="dialog"><i data-i="sound"></i><span>Sounds</span></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
@@ -289,13 +289,15 @@
  </div>
  <div id="member" hidden>
   <div id="backup" hidden>
-   <b>Save your private study ID now</b>
-   <p>Anyone with this ID can sign in as you. Store it in your password manager. It appears only once and cannot be recovered.</p>
+   <b>Your private study ID</b>
+   <p>Anyone with this ID can sign in as you. Keep a backup. You can view it again in this browser until you sign out or clear site data.</p>
    <input readonly id="privateID" aria-label="Private study ID"><button data-copy="privateID">Copy private ID</button>
-   <button id="savedID">I’ve saved it</button>
+   <button id="savedID">Hide ID</button>
   </div>
   <div id="connections">
    <b id="who"></b>
+   <button id="showID" hidden>See ID again</button>
+   <small id="missingID" hidden>This browser hasn’t saved your ID. Signing in with your original code will save it here.</small>
    <label>Your public friend code<input readonly id="friendCode"></label>
    <button data-copy="friendCode">Copy friend code</button>
    <p>Accepted friends can see your daily study and distraction totals and focus percentage. Remove a friend to stop sharing.</p>
@@ -370,6 +372,6 @@
 </div></dialog>
 <div class="sr" id="notice" role="status"></div>
 <link rel="stylesheet" href="workspace.css">
-<script defer src="tracker.js"></script>
-<script defer src="workspace.js"></script>
+<script defer src="tracker.js?v=4"></script>
+<script defer src="workspace.js?v=4"></script>
 </html>

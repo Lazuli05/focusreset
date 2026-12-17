@@ -116,11 +116,18 @@ $('lengthForm').onsubmit=e=>{
 }
 let draft
 function clock(ms){let s=Math.max(0,Math.ceil(ms/1000));return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function updateTabTitle(){
+ if(stage>=0)return
+ const study=!running&&window.studyTitle?.()
+ const label=study||(running||remaining<total?clock(remaining)+(rest?' Break':' Focus'):'')
+ const title=(label?label+' · ':'')+'unscroll.study'
+ if(document.title!==title)document.title=title
+}
 function display(){
  let time=clock(remaining)
  if($('digits').textContent!==time){$('digits').textContent=time;$('digits').setAttribute('aria-label',time+' · Edit timer')}
  $('arc').style.setProperty('--remaining',100*remaining/total+'%')
- if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'unscroll.study'}
+ if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;updateTabTitle()}
 }
 function render(){
  window.studyClock?.()
