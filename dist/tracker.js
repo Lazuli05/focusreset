@@ -181,7 +181,22 @@ const pulse=(()=>{
     return [pts, hits];
   }
 
+  // A shared tab can remain the capture source even when the user switches tabs.
+  try {
+    navigator.mediaDevices?.setCaptureHandleConfig?.({handle:'unscroll-dashboard',permittedOrigins:[location.origin]})
+  } catch {} // Embedded pages may lack capture handle support.
+  function showingDashboard(track){
+    if(track.getCaptureHandle?.()?.handle==='unscroll-dashboard')return true
+    if(track.getSettings().displaySurface==='browser'&&track.getCaptureHandle)return false
+    return !document.hidden && document.hasFocus()
+  }
+  function dashboardFrame(){
+    return {state:'neutral',category:'tracker_ui',categoryLabel:'Study dashboard',label:'unscroll.study',
+      summary:'Time on this dashboard counts as neutral.',signals:[{label:'Study dashboard',impact:0}],ocrPreview:''}
+  }
   function classifyFrame(ocrText, wordCount, visual, staticSecs) {
+    // A domain in a background tab title alone does not identify the foreground page.
+    if(/studypulse|unscroll[.\s]*study/i.test(ocrText)&&/screen tracking|tracking settings|focus score|sync & friends/i.test(ocrText))return dashboardFrame()
     const isRest = pomo.phase === 'rest' && pomo.running;
     if (staticSecs >= settings.idleTimeoutSecs) {
       return {
@@ -495,6 +510,7 @@ const pulse=(()=>{
     $('nowTitle').textContent = 'Study time';
     $('nowSub').textContent = 'Use the timer or share a screen. Text recognition saves short excerpts in this browser.';
     setAmbient(pomo.running ? (pomo.phase === 'rest' ? 'rest' : 'studying') : 'neutral');
+    updateTabTitle()
   }
 
   async function runScreenSample() {
@@ -513,7 +529,11 @@ const pulse=(()=>{
 
     const visual = analyzeCanvasFrame(pCtx, prevCanvas.width, prevCanvas.height);
 
-    if (visual.frameDelta < 0.004) {
+    const selfView=showingDashboard(mediaStream.getVideoTracks()[0])
+    if(selfView){
+      cachedOcrText='';cachedOcrWords=0;lastOcrAt=0
+    }
+    if (!selfView && visual.frameDelta < 0.004) {
       staticSecs += dt;
       if (staticSecs >= settings.idleTimeoutSecs && !afkBackfilled) {
         backfillAfk(nowTs - staticSecs, nowTs);
@@ -524,7 +544,7 @@ const pulse=(()=>{
       afkBackfilled = false;
     }
 
-    const shouldOcr = settings.ocrEnabled && tessWorker && !ocrBusy && staticSecs < settings.idleTimeoutSecs
+    const shouldOcr = !selfView && settings.ocrEnabled && tessWorker && !ocrBusy && staticSecs < settings.idleTimeoutSecs
       && (visual.frameDelta >= 0.015 || (Date.now() - lastOcrAt) > 15000);
     if (shouldOcr) {
       ocrBusy = true;
@@ -536,14 +556,15 @@ const pulse=(()=>{
       ocrCanvas.getContext('2d').drawImage(video, 0, cropTop, video.videoWidth, video.videoHeight - cropTop, 0, 0, ocrCanvas.width, ocrCanvas.height);
       const source=mediaStream
       tessWorker.recognize(ocrCanvas).then(({ data }) => {
-        if(!settings.ocrEnabled||mediaStream!==source)return
+        if(!settings.ocrEnabled||mediaStream!==source||showingDashboard(source.getVideoTracks()[0]))return
         cachedOcrText = (data && data.text) || '';
         cachedOcrWords = cachedOcrText.split(/\s+/).filter(Boolean).length;
       }).catch(() => {}).finally(() => { ocrBusy = false; });
     }
 
-    const cls = classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs);
+    const cls = selfView ? dashboardFrame() : classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs);
     lastCls = cls;
+    $('quickOverride').style.display=cls.category==='tracker_ui'?'none':'flex'
     if(!(rest&&running)&&stage<0)recordBlock(nowTs,dt,cls);
 
     const isRest = pomo.phase === 'rest' && pomo.running;
@@ -619,6 +640,7 @@ const pulse=(()=>{
 
   let others=[]
   function renderDashboard() {
+    updateTabTitle()
     const today = localDateStr();
     $('dateLabel').textContent = selectedDate === today ? 'Today' : selectedDate;
     const d = summarizeDay(selectedDate);
@@ -930,6 +952,13 @@ const pulse=(()=>{
   renderDashboard()
   return {
     day:localDateStr,shift:shiftDate,format:fmtDur,accountTime,
+    title(){
+      const today=localDateStr()
+      const seconds=summarizeDay(today).study+others.reduce((s,x)=>s+(x.date===today?x.study:0),0)
+      const status=mediaStream?({studying:'Studying',distracted:'Distracted',idle:'AFK'}[lastCls?.state]||'Neutral'):'Screen off'
+      const duration=seconds>=3600?Math.floor(seconds/3600)+':'+fmtMMSS(seconds%3600):fmtMMSS(seconds)
+      return status+' · '+duration
+    },
     get owner(){return owner},
     get tracking(){return !!mediaStream},
     get busy(){return !!mediaStream||running||stage>=0},

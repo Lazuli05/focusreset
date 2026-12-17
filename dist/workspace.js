@@ -5,6 +5,7 @@ let week=false,selected=pulse.day(),uid='',friends=[],remote=[],chosenDay=pulse.
 let device=localStorage.getItem('pulse.device')
 function randomHex(size){return Array.from(crypto.getRandomValues(new Uint8Array(size)),b=>b.toString(16).padStart(2,'0')).join('')}
 if(!device){device=randomHex(12);localStorage.setItem('pulse.device',device)}
+window.studyTitle=()=>!host.hidden&&pulse.title()
 window.studyClock=()=>{pulse.accountTime();if(!host.hidden)draw();if(!running)sync?.flush()}
 window.studySettingsOpen=()=>pulse.settingsOpen
 function mode(study){
@@ -19,6 +20,7 @@ function mode(study){
  mark($('modes'),study?1:0)
  if(!study&&location.hash==='#study')history.replaceState(null,'',location.pathname+location.search)
  if(study){pulse.refresh();draw()}
+ updateTabTitle()
  localStorage.setItem('pulse.mode',study?'study':'focus')
 }
 $('studyMode').onclick=()=>mode(true)
@@ -79,6 +81,18 @@ $('historyBtn').onclick=()=>{
 }
 bind($('boardPeriod'),i=>{week=!!i;mark($('boardPeriod'),i);draw()})
 let sync=null,loading
+const idKey=id=>'pulse.private.'+id
+function rememberID(id,code){
+ try{localStorage.setItem(idKey(id),code)}catch{message('Could not save the ID in this browser. Keep a copy.')}
+}
+function showID(code){
+ $('privateID').value=code
+ $('backup').hidden=!code
+ $('connections').hidden=!!code
+ const saved=uid&&localStorage.getItem(idKey(uid))
+ $('showID').hidden=!saved
+ $('missingID').hidden=!!saved
+}
 function message(text){$('cloudMessage').textContent=text}
 function connect(){
  if(loading)return loading
@@ -96,8 +110,8 @@ function connect(){
     $('accountBtn').textContent=id?'My profile':'Sync & friends'
     $('guest').hidden=!!id;$('member').hidden=!id
     $('friendCode').value=id;$('who').textContent=name
-    $('privateID').value=secret||''
-    $('backup').hidden=!secret;$('connections').hidden=!!secret
+    if(secret)rememberID(id,secret)
+    showID(secret||'')
     $('secret').value='';$('invite').value=''
     $('requests').replaceChildren()
     draw()
@@ -128,17 +142,31 @@ async function run(fn){
  finally{delete account.dataset.busy}
 }
 $('manageFriends').onclick=$('accountBtn').onclick=()=>{account.showModal();run(()=>{})}
-account.oncancel=e=>{if($('privateID').value||account.dataset.busy)e.preventDefault()}
-account.querySelector('[data-dismiss]').onclick=()=>{if($('privateID').value)message('Save the private ID first.');else if(!account.dataset.busy)account.close()}
-$('savedID').onclick=()=>{$('privateID').value='';$('backup').hidden=true;$('connections').hidden=false;message('')}
+account.oncancel=e=>{if(account.dataset.busy)e.preventDefault()}
+account.onclose=()=>{showID('');message('')}
+account.querySelector('[data-dismiss]').onclick=()=>{if(!account.dataset.busy)account.close()}
+$('showID').onclick=()=>{showID(localStorage.getItem(idKey(uid))||'');message('')}
+$('savedID').onclick=()=>{showID('');message('')}
 for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
  const field=$(b.dataset.copy)
  try{await navigator.clipboard.writeText(field.value);message('Copied.')}catch{field.select();message('Copy the selected code.')}
 }
 $('signup').onsubmit=e=>{e.preventDefault();run(api=>api.create($('nickname').value.trim()))}
-$('login').onsubmit=e=>{e.preventDefault();run(api=>api.login($('secret').value.trim()))}
+$('login').onsubmit=e=>{
+ e.preventDefault()
+ const code=$('secret').value.trim()
+ run(async api=>{
+  await api.login(code)
+  rememberID(uid,code.replace(/[\s-]/g,'').toLowerCase().match(/.{4}/g).join('-'))
+  showID('')
+ })
+}
 $('addFriend').onsubmit=e=>{e.preventDefault();run(async api=>{await api.add($('invite').value.trim());$('invite').value='';message('Request sent.')})}
-$('logout').onclick=()=>{if(confirm('You’ll need your private study ID to sign back in. Sign out?'))run(api=>api.logout())}
+$('logout').onclick=()=>{if(confirm('Signing out removes the saved ID from this browser. Do you have a copy?'))run(async api=>{
+ const key=idKey(uid)
+ await api.logout()
+ localStorage.removeItem(key)
+})}
 mode(location.hash==='#study'||localStorage.getItem('pulse.mode')==='study')
 if(pulse.owner!=='local')connect().catch(()=>{})
 setInterval(()=>{if(!host.hidden&&!document.hidden)draw()},5000)

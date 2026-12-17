@@ -47,12 +47,14 @@
 
 Choose **Study tracker** to see your last seven days. Open **Daily log → History** for earlier dates. Start a Pomodoro to log focus time manually. On supported desktop browsers, **Start Screen Tracking** lets you pick a window or display for local activity classification. Check a classification and adjust your rules when it gets something wrong.
 
-**Focus %** divides study time by study plus distracted time. One hour of studying and 12 minutes distracted gives 83%. Idle, neutral and break time stay out of the calculation. A timer alone counts active focus minutes as studying, so a timer-only day can show 100%. This is an estimate based on logged activity.
+**Focus %** divides study time by study plus distracted time. One hour of studying and 12 minutes distracted gives 83%. Idle, neutral and break time stay out of the calculation. Screen tracking treats the Unscroll dashboard itself as neutral. A timer alone counts active focus minutes as studying, so a timer-only day can show 100%. This is an estimate based on logged activity.
+
+In Study tracker mode, the browser tab shows your current status and today's cumulative study time, even when you are browsing an earlier day. A running Pomodoro or break takes priority. Pause the countdown to see the tracker again.
 
 ### Sync & friends
 
 1. Choose **Sync & friends**, enter a display name and select **Create my study ID**. This brings the current guest log into your new profile.
-2. Save the private ID in a password manager when it appears. Anyone with it can sign in. There is no email recovery. Use the same ID on another device to load your history. Signing into an existing profile leaves its guest log separate.
+2. Use **My profile → See ID again** to copy the same private ID on a signed-in browser. Creating a profile or entering its ID saves the code locally until sign-out or clearing site data. Earlier profiles need to sign in once with the original ID to enable this. Keep a backup, since anyone with the ID can sign in and there is no email recovery. Using it on another device loads your history and keeps that browser's guest log separate.
 3. Share only your **public friend code**. Paste a friend's code to send a request. Once accepted, both people can read each other's daily totals. Either person can remove the connection.
 4. Compare **Today** and **This week**. Rankings use total study time. Weekly focus uses combined seconds from Monday through today. Each device records dates locally, and simultaneous sessions on two devices add together.
 
