@@ -123,6 +123,7 @@ function display(){
  if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'unscroll.study'}
 }
 function render(){
+ window.studyClock?.()
  let [m,b]=presets[pref.preset]
  let state=rest?'break':running?'focus':'idle'
  document.body.dataset.state=state
@@ -226,6 +227,7 @@ $('pause').onclick=pauseGuide
 guide.oncancel=e=>{e.preventDefault();exitGuide()}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog')===guide?exitGuide():b.closest('dialog').close())
 document.addEventListener('keydown',e=>{
+ if(e.target.id==='study'||window.studySettingsOpen?.())return
  if(e.repeat||document.querySelector('dialog[open]:not(#guide)'))return
  if(e.key==='Escape'&&document.body.classList.contains('big'))expand()
  if(e.code!=='Space'||e.target.matches('input,textarea,summary')||e.target.matches('button:focus-visible')&&e.target!==$('begin')&&e.target!==$('skip'))return

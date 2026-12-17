@@ -3,17 +3,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080a0e">
-<meta name="description" content="Shift from scrolling to a single task with a guided 90-second or three-minute focus reset and a quiet Pomodoro timer. No account or tracking.">
+<meta name="description" content="Shift from scrolling to a single task with a guided 90-second or three-minute focus reset and a quiet Pomodoro timer. Optional local screen tracking and friends.">
 <title>unscroll.study</title>
 <link rel="icon" id="favicon">
-<link rel="stylesheet" href="style.css?v=timer-controls-2">
+<link rel="stylesheet" href="style.css?v=study-3">
 <script defer src="scene.js"></script>
 <script defer src="ambient.js"></script>
-<script defer src="app.js?v=timer-controls-2"></script>
+<script defer src="app.js?v=study-3"></script>
 <header>
   <strong><i data-i="logo"></i><span>unscroll<span class="suffix">.study</span></span></strong>
   <div class="tools"><a class="research" href="#science"><i data-i="book"></i>Science</a><span id="count"></span><button id="noise" title="Ambient sounds" aria-label="Ambient sounds" aria-haspopup="dialog"><i data-i="sound"></i><span>Sounds</span></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
 </header>
+<div class="switchbar">
+ <div class="seg" id="modes" role="group" aria-label="Workspace">
+ <button aria-pressed="true" id="simpleMode">Focus reset</button>
+ <button aria-pressed="false" id="studyMode"><i data-i="chart"></i>Study tracker</button>
+ </div>
+ <button id="accountBtn">Sync &amp; friends</button>
+</div>
 <main>
 <section class="card" id="reset">
   <div class="hero"><canvas aria-hidden="true"></canvas><h1>Focus reset</h1><p>Take a breather before you start work.</p></div>
@@ -38,6 +45,268 @@
   <div class="actions"><button id="go"></button><button id="rewind" title="Reset timer" aria-label="Reset timer"><i data-i="reset"></i></button></div>
 </section>
 </main>
+<div id="study" hidden>
+<template id="pulseTemplate">
+<div class="app">
+<div class="pulseNav">
+<div class="pulseTitle">StudyPulse <small>On this device</small></div>
+    <div class="date-pill">
+      <button id="prevDayBtn" class="icon-btn" aria-label="Previous day">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div id="dateLabel" class="date-text" title="Jump to Today">Today</div>
+      <button id="nextDayBtn" class="icon-btn" aria-label="Next day">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+
+<button id="settingsBtn" class="tool-btn">Tracking settings</button>
+<button id="resetLockBtn" class="reset-pill">Focus reset</button>
+</div>
+  <section class="hero-grid">
+    <!-- Left Card: Local Screen Tracker + Today's Focus -->
+    <div class="card tracker-card">
+      <div class="scene-hero">
+        <canvas id="sceneCanvas" class="bg-scene" aria-hidden="true"></canvas>
+        <div class="scene-top">
+          <div id="statusChip" class="status-pill">
+            <span class="dot"></span>
+            <span id="statusText">Screen off</span>
+          </div>
+          <span id="topicTag" class="topic-badge">On device</span>
+        </div>
+
+        <div class="scene-headline">
+          <div class="now-copy">
+            <div id="nowTitle" class="now-title">Study time</div>
+            <div id="nowSub" class="now-sub">Use the timer or share a screen. Text recognition saves short excerpts in this browser.</div>
+          </div>
+          <div id="previewFrame" class="preview-frame">
+            <canvas id="previewCanvas" width="384" height="240"></canvas>
+            <div id="previewPlaceholder" class="preview-placeholder">Screen preview</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="goalBox" class="goal-box" title="Click to change daily study goal">
+        <div class="goal-top">
+          <div>
+            <span id="ringTime" class="goal-big num">0m</span>
+            <span id="ringGoal" class="goal-of num">of 3h goal</span>
+          </div>
+          <span id="goalPct" class="goal-pct num">0%</span>
+        </div>
+        <div class="goal-track"><div id="goalFill" class="goal-fill"></div></div>
+        <div class="stat-row">
+          <div class="stat-cell">
+            <span id="kpiFocus" class="stat-val mint num">100%</span>
+            <span class="stat-lbl">Focus score</span>
+          </div>
+          <div class="stat-cell">
+            <span id="kpiDistract" class="stat-val coral num">0m</span>
+            <span class="stat-lbl">Distracted</span>
+          </div>
+          <div class="stat-cell">
+            <span id="kpiStreak" class="stat-val num">0m</span>
+            <span class="stat-lbl">Current streak</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-bar">
+        <button id="trackBtn" class="primary-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>Start Screen Tracking</span>
+        </button>
+        <div id="quickOverride" class="seg compact" style="display:none; width:auto;">
+          <button id="markStudyNow">Studying</button>
+          <button id="markDistNow">Distraction</button>
+        </div>
+      </div>
+
+      <div>
+        <button id="whyToggle" class="why-toggle">
+          <span id="whyArrow">▸</span> Why was this classified?
+        </button>
+        <div id="whyPanel" class="why-panel">
+          <div id="whyReasons" class="why-reasons"></div>
+          <div id="whyOcr" class="why-ocr">Screen sharing is optional. With OCR enabled, text excerpts are stored on this device.</div>
+        </div>
+      </div>
+    </div>
+
+<slot name="clock"></slot></section>
+<slot name="account"></slot>
+  <!-- Real Wall-Clock Timeline -->
+  <section class="card">
+    <div class="card-row" style="flex-wrap:wrap;">
+      <span class="section-title">Device timeline</span>
+      <div id="tlLegend" class="tl-legend num">
+        <span class="leg-item"><span class="leg-dot s"></span> Studying 0%</span>
+        <span class="leg-item"><span class="leg-dot d"></span> Distracted 0%</span>
+        <span class="leg-item"><span class="leg-dot a"></span> AFK 0%</span>
+      </div>
+    </div>
+    <div id="tlTrack" class="tl-track"></div>
+    <div class="tl-ticks num">
+      <span id="tlStart">—</span>
+      <span id="tlQ1"></span>
+      <span id="tlMid"></span>
+      <span id="tlQ3"></span>
+      <span id="tlEnd">—</span>
+    </div>
+    <div id="tlHover" class="tl-hover num">Start screen tracking or a Focus Pomodoro to build today’s timeline</div>
+  </section>
+
+  <!-- Breakdown + Recent Activity -->
+  <section class="bottom-grid">
+    <div class="card">
+      <div class="card-row">
+        <span class="section-title">Breakdown</span>
+        <div class="seg compact" id="breakdownTabs">
+          <button class="active" data-tab="subjects">Categories</button>
+          <button data-tab="week">7 Days</button>
+        </div>
+      </div>
+      <div id="breakdownBody"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-row">
+        <span class="section-title">Local activity</span>
+        <span id="recentCount" class="eyebrow num">Today</span>
+      </div>
+      <div id="feedList" class="feed-list">
+        <div class="empty">No tracked sessions yet today.</div>
+      </div>
+    </div>
+  </section>
+
+<video id="capVideo" autoplay muted playsinline style="display:none;"></video>
+<canvas id="ocrCanvas" style="display:none;"></canvas>
+
+<!-- Settings Modal -->
+<div id="settingsBg" class="sheet-bg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet">
+    <div class="card-row">
+      <span id="settingsTitle" class="sheet-title">Tracking settings</span>
+      <button id="closeSettingsBtn" class="icon-btn" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Daily Study Goal</div>
+      <div class="preset-row" id="goalPresets">
+        <button class="preset-btn" data-mins="60">1h</button>
+        <button class="preset-btn" data-mins="120">2h</button>
+        <button class="preset-btn" data-mins="180">3h</button>
+        <button class="preset-btn" data-mins="240">4h</button>
+        <button class="preset-btn" data-mins="360">6h</button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Your Study Topics</div>
+      <div class="set-help">Words or subjects that should always count as studying when seen on screen.</div>
+      <input id="setStudyKw" class="clean-input" placeholder="e.g. biology, essay draft, chapter 4, flashcards" />
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Custom Study &amp; Distraction Rules</div>
+      <div class="set-help">Pin any keyword or site (Instagram, Reddit, TikTok &amp; games default to Distraction).</div>
+      <div class="add-rule-bar">
+        <input id="ruleInput" class="clean-input" placeholder="e.g. youtube, reddit, notion, anki" />
+        <button id="addStudyRuleBtn" class="preset-btn">+ Studying</button>
+        <button id="addDistractRuleBtn" class="preset-btn">+ Distraction</button>
+      </div>
+      <div id="rulesChips" class="chips-wrap"></div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Preferences</div>
+      <div class="pref-row">
+        <span>Read screen text on this device (OCR)</span>
+        <label class="switch"><input id="setOcr" type="checkbox" checked /><span class="slider"></span></label>
+      </div>
+
+      <div class="pref-row">
+        <span>Mark AFK if screen is static for</span>
+        <select id="setIdle" class="clean-select" style="width:auto; padding:6px 12px;">
+          <option value="120">2 minutes</option>
+          <option value="240">4 minutes</option>
+          <option value="420">7 minutes</option>
+          <option value="600">10 minutes</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card-row" style="padding-top:10px; border-top:1px solid var(--line);">
+      <div style="display:flex; gap:14px;">
+        <button id="exportCsvBtn" class="text-link">Export CSV</button>
+        <button id="clearTodayBtn" class="text-link danger">Clear local day</button>
+      </div>
+      <button id="saveSettingsBtn" class="primary-btn" style="height:38px;">Done</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+</div></template>
+<section id="progressHub" slot="account">
+ <div class="card">
+  <div class="row"><h2>Daily log</h2><button id="historyBtn">History</button></div>
+  <small id="logScope">This device</small>
+  <div id="weekBars"></div>
+  <div id="dayStats" class="scoreRow"></div>
+  <small>Focus = study ÷ (study + distracted). Timer-only minutes count as focused. Breaks, idle and neutral time are excluded.</small>
+ </div>
+ <div class="card">
+  <div class="row"><h2>Friends</h2><button id="manageFriends">Add friends</button></div>
+  <div class="seg" id="boardPeriod"><button aria-pressed="true">Today</button><button aria-pressed="false">This week</button></div>
+  <div id="rankings"></div><small id="boardNote"></small>
+ </div>
+</section>
+</div>
+<dialog id="history" class="studySheet"><div class="row"><h2>Daily log</h2><button data-dismiss aria-label="Close history">✕</button></div>
+<div id="historyRows"></div></dialog>
+<dialog id="resetChoice" class="studySheet"><div class="row"><h2>Focus reset</h2><button data-dismiss aria-label="Close reset choices">✕</button></div>
+<div class="seg" id="chooseTime"><button>Quick · 90s</button><button>Full · 3 min</button></div></dialog>
+<dialog id="account" class="studySheet" aria-labelledby="accountTitle">
+ <div class="row"><h2 id="accountTitle">Sync &amp; friends</h2><button data-dismiss aria-label="Close account">✕</button></div>
+ <p id="cloudMessage" role="status"></p>
+ <div id="guest">
+  <p>Keep a daily log across devices. Only your nickname, friend connections and daily study and distraction totals per device sync to Firebase. Screen content and task text stay here.</p>
+  <form id="signup">
+   <label>Display name<input id="nickname" maxlength="24" required placeholder="Name your friends will see"></label>
+   <small>Creating a profile brings this browser’s local log with you.</small>
+   <button class="primary">Create my study ID</button>
+  </form>
+  <form id="login">
+   <label>Already have a private ID?<input id="secret" type="password" autocomplete="off" required placeholder="Paste your private study ID"></label>
+   <small>Signing in keeps this browser’s guest log separate.</small>
+   <button>Sign in on this device</button>
+  </form>
+ </div>
+ <div id="member" hidden>
+  <div id="backup" hidden>
+   <b>Save your private study ID now</b>
+   <p>Anyone with this ID can sign in as you. Store it in your password manager. It appears only once and cannot be recovered.</p>
+   <input readonly id="privateID" aria-label="Private study ID"><button data-copy="privateID">Copy private ID</button>
+   <button id="savedID">I’ve saved it</button>
+  </div>
+  <div id="connections">
+   <b id="who"></b>
+   <label>Your public friend code<input readonly id="friendCode"></label>
+   <button data-copy="friendCode">Copy friend code</button>
+   <p>Accepted friends can see your daily study and distraction totals and focus percentage. Remove a friend to stop sharing.</p>
+   <form id="addFriend"><label>Invite a friend<input id="invite" required placeholder="Paste their friend code" autocomplete="off"></label>
+   <button class="primary">Send request</button></form>
+   <div id="requests"></div>
+   <button id="logout">Sign out on this device</button>
+  </div>
+ </div>
+</dialog>
+
 <details id="science" open>
 <summary class="more"><i data-i="book"></i><span>Why is it so hard to start after scrolling?<small>The science behind the reset · 7 studies and reviews</small></span><i data-i="down"></i></summary>
 <article>
@@ -90,7 +359,7 @@
 <div class="row"><h2 id="optTitle">Settings</h2><button data-close aria-label="Close settings"><i data-i="x"></i></button></div>
 <label>Transition chimes<input type="checkbox" id="bell"></label>
 <button id="openSound"><i data-i="sound"></i>Ambient sounds</button>
-<p>Space to start or pause. Esc to exit.</p><small>Preferences and daily totals stay in this browser. Task text stays in this tab until you reload.</small>
+<p>Space to start or pause. Esc to exit.</p><small>The activity log can include task names and short screen text excerpts. These stay in this browser. Optional sync shares daily totals only.</small>
 </dialog>
 <dialog id="guide" aria-labelledby="heading">
 <div class="shell">
@@ -100,4 +369,7 @@
 <div class="row" id="controls"><button id="pause"></button><span id="left"></span><button id="skip">Skip step</button></div>
 </div></dialog>
 <div class="sr" id="notice" role="status"></div>
+<link rel="stylesheet" href="workspace.css">
+<script defer src="tracker.js"></script>
+<script defer src="workspace.js"></script>
 </html>
