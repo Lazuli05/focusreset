@@ -1,9 +1,7 @@
 const $=id=>document.getElementById(id)
 const paths={
- logo:'M2 14Q6 2 12 10T22 8M2 19Q6 7 12 15T22 13M5 6Q9 1 14 5T21 3',
+ logo:'M3.5 4v8.5a7 7 0 0 0 14 0V7a3 3 0 1 0-3 3H21',
  wind:'M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3',
- layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
- leaf:'M4 20L16 8M6 18C-2 6 13 6 21 2c0 11-2 21-15 16Z',
  play:'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
  pause:'M6 4h4v16H6zM14 4h4v16h-4z',
  gear:'M10 2h4l.8 2.4 2 .9 2.4-1 2 3.5-1.8 2 .1 3.7 1.8 2-2 3.6-2.6-.8-2 .9L14 22h-4l-.8-2.8-2-.9-2.6.8-2-3.6 1.8-2V10L2.6 8l2-3.6L7 5.3l2.2-.9ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -17,10 +15,12 @@ const paths={
  chart:'M5 19v-6M12 19V5M19 19V9',
  bell:'M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0',
  off:'M3 3l18 18M5 7q1 6-2 10h14M9 4a6 6 0 0 1 9 5l1 4M10 20q2 3 4 0'}
-function icon(k){return '<i aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(k==='logo'?2.4:1.7)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'"><path d="'+paths[k]+'"/></svg></i>'}
+function icon(k){return '<i aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(k==='logo'?2.7:1.7)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'"><path d="'+paths[k]+'"/></svg></i>'}
+document.querySelector('.research').onclick=()=>{$('science').open=true}
 document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
-let pref={type:0,long:0,preset:0,bell:true,noise:false,custom:[30,5],volume:30,count:0}
+let pref={long:0,preset:0,bell:true,noise:false,custom:[30,5],volume:30,count:0}
 try{Object.assign(pref,JSON.parse(localStorage.getItem('focus-v1')))}catch{}
+delete pref.type
 function save(){try{localStorage.setItem('focus-v1',JSON.stringify(pref))}catch{}}
 function today(add=0){
  let day=new Date().toDateString()
@@ -50,7 +50,7 @@ function sounds(){
  $('bell').checked=pref.bell;$('volume').value=pref.volume
  mark($('scenes'),pref.scene)
  $('noise').dataset.active=!!(pref.scene&&pref.volume)
- $('noise').title='Ambient sounds · '+['Off','Brown noise','Café','Airport'][pref.scene]
+ $('noise').title='Ambient sounds · '+['Off','Brown noise','Rain','Breeze'][pref.scene]
  $('mute').innerHTML=icon(pref.bell?'bell':'off')
  $('mute').setAttribute('aria-pressed',pref.bell)
  save()
@@ -64,7 +64,7 @@ $('settings').onclick=()=>$('options').showModal()
 sounds()
 document.addEventListener('pointerdown',audio,{once:true})
 const presets=[[15,3,'Gentle ramp'],[25,5,'Classic'],[50,10,'Deep work'],[...pref.custom,'Custom']]
-let running=false,rest=false,deadline=0,remaining,total,stage=-1,stepEnd,stepMs,stepLeft,paused,plan='',loose='',startPreset=0
+let running=false,rest=false,deadline=0,remaining,total,stage=-1,stepEnd,stepMs,stepLeft,paused,startPreset=0
 function wanted(){return !document.hidden&&(stage>=0||running&&!rest)}
 async function wake(){
  if(!wanted()){lock?.release();lock=null;return}
@@ -74,10 +74,15 @@ async function wake(){
 }
 function mark(el,index){Array.from(el.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))}
 function bind(el,fn){Array.from(el.children).forEach((b,i)=>b.onclick=()=>fn(i))}
-const choices=document.querySelector('#reset .choices')
-mark(choices,pref.type);mark($('duration'),pref.long)
-bind(choices,i=>{pref.type=i;mark(choices,i);save()})
-bind($('duration'),i=>{pref.long=i;mark($('duration'),i);save()})
+const lengths=[[10,30,20,20,10],[15,60,45,45,15]]
+function setDuration(i){
+ pref.long=i
+ mark($('duration'),i)
+ document.querySelectorAll('#steps small').forEach((el,j)=>el.textContent=lengths[i][j]+'s')
+ save()
+}
+setDuration(pref.long)
+bind($('duration'),setDuration)
 function buttons(el,i){
  const list=el.id==='ramps'&&draft?[...presets.slice(0,3),[...draft,'Custom']]:presets
  el.innerHTML=list.map(([m,b,n],j)=>'<button type="button" title="'+n+' · '+m+' min focus · '+b+' min break">'+(j===3?'Custom':m+' min')+'</button>').join('')
@@ -115,7 +120,7 @@ function display(){
  let time=clock(remaining)
  if($('digits').textContent!==time){$('digits').textContent=time;$('digits').setAttribute('aria-label',time+' · Edit timer')}
  $('arc').style.setProperty('--remaining',100*remaining/total+'%')
- if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'Focus Reset'}
+ if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'unscroll.study'}
 }
 function render(){
  let [m,b,name]=presets[pref.preset]
@@ -129,7 +134,8 @@ function render(){
  $('begin').disabled=running
  $('digits').classList.toggle('wide',total>=6000000)
  mark($('presets'),pref.preset)
- $('favicon').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="'+({idle:'#8493a7',focus:'#48dda6',break:'#7ecfff'})[state]+'"/></svg>')
+ const color={idle:'#86eed5',focus:'#48dda6',break:'#7ecfff'}[state]
+ $('favicon').href='data:image/svg+xml,'+encodeURIComponent(icon('logo').replace(/^.*?<svg/,'<svg xmlns="http://www.w3.org/2000/svg"').replace('</i>','').replace('currentColor',color))
  display();wake()
 }
 function reset(i=pref.preset){
@@ -154,23 +160,21 @@ function expand(){
  $('expand').innerHTML=icon(large?'x':'expand')
  $('expand').title=large?'Exit expanded timer':'Expand timer'
  $('expand').setAttribute('aria-label',$('expand').title)
- for(let el of document.querySelectorAll('header,#reset,article,footer,.more'))el.inert=large
+ for(let el of document.querySelectorAll('header,#reset,#science,footer'))el.inert=large
 }
 $('expand').onclick=expand
 $('go').onclick=play
 $('rewind').onclick=()=>reset()
 buttons($('presets'),pref.preset);reset()
 const guide=$('guide'),content=$('content')
-const lengths=[[[10,30,20,20,10],[15,60,45,45,15]],[[10,15,35,20,10],[15,35,75,40,15]],[[10,10,40,20,10],[15,35,40,75,15]]]
 function page(title,copy,extra=''){
  content.innerHTML='<h2 id="heading" tabindex="-1">'+title+'</h2><p>'+copy+'</p>'+extra
  $('heading').focus({preventScroll:true})
 }
 function next(n,base=Date.now()){
  stage=n;paused=false;$('skip').textContent='Skip step'
- let k=pref.type
- stepLeft=stepMs=lengths[k][pref.long][n]*1000;stepEnd=base+stepMs
- guide.className=n===3&&k===0?'dot dim':(n===2&&k===0||n===3)?'dim':''
+ stepLeft=stepMs=lengths[pref.long][n]*1000;stepEnd=base+stepMs
+ guide.className=n===3?'dot dim':n===2?'dim':''
  $('step').textContent='Step '+(n+1)+' of 5'
  $('pause').textContent='Pause'
  $('controls').hidden=n===4
@@ -186,34 +190,18 @@ function next(n,base=Date.now()){
  if(startPreset===3&&draft){pref.custom=draft;presets[3]=[...draft,'Custom'];buttons($('presets'),3)}
  $('task').value=$('first').value.trim();exitGuide();reset(startPreset);play();$('timer').scrollIntoView({block:'center'});$('go').focus({preventScroll:true})
  }
- }else if(k===0){
+ }else{
  if(n===1)page('Breathe in','Inhale through your nose, add a small sip of air, then exhale through your mouth. Keep it easy. Breathe normally if uncomfortable.','<div id="halo"></div><small id="cycle"></small>')
  if(n===2)page('Rest for a moment','Close your eyes or look away. Let your breathing find its own pace.'+(pref.bell?' Listen for the chime.':' Chimes are off.'))
  if(n===3)page('Rest your gaze','Let your eyes rest on the dot. Blink naturally.','<div id="point"></div>')
- }else if(k===1){
- if(n<3){
- page(n===1?'What’s still on your mind?':'Make a return plan',n===1?'Name one unfinished task. A few words will do.':'When will you come back to it, and what will you do first? Save the plan in your own notes if you’ll need it later.','<small id="prior"></small><input type="text" id="thought" maxlength="140" aria-label="Optional note"><small>Optional · Cleared when this reset ends</small>')
- $('prior').textContent=n===2?loose:''
- $('thought').placeholder=n===1?'Reply to Alex':'After lunch, open Alex’s email'
- $('thought').oninput=e=>{if(n===1)loose=e.target.value;else plan=e.target.value; if(!paused)stepEnd=Math.max(stepEnd,Date.now()+5000)}
- }else{
- page('Set it aside','Read your plan once. Picture returning to the task at that time. Then turn to the work in front of you.','<strong id="prior"></strong>')
- $('prior').textContent=[loose,plan].filter(Boolean).join(' — ')
  }
- }else{
- if(n===1)page('Take a screen break','Look up and let your gaze settle somewhere comfortable. Next, you’ll have 40 seconds to take in a landscape.')
- if(n===2){page('Take in the view','Look at greenery nearby or explore the lake below. Nothing to count or memorize.','<canvas role="img" aria-label="Evergreen forests by a mountain lake"></canvas>');landscape(content.querySelector('canvas'),true)}
- if(n===3)page('Linger a little','Keep looking at the landscape or look out a window. Let your eyes wander.','<canvas role="img" aria-label="Evergreen forests by a mountain lake"></canvas>'),landscape(content.querySelector('canvas'),true)
- }
- 
- 
  $('notice').textContent=$('heading').textContent
  guide.scrollTop=0;wake();paint()
 }
 function paint(){
  let t=Math.max(0,stepMs-stepLeft)
  $('left').textContent=clock(stepLeft)
- document.title=stage===4?'First step · Focus Reset':clock(stepLeft)+' · Reset'
+ document.title=stage===4?'First step · unscroll.study':clock(stepLeft)+' · Reset · unscroll.study'
  $('progress').children[stage].style.setProperty('--p',Math.min(100,t/stepMs*100)+'%')
  if(stage===4){if(stepLeft<=0)$('hint').textContent='Take your time. Start when you’re ready.';return}
  if($('halo')){
@@ -230,7 +218,7 @@ function pauseGuide(){
  paused=!paused;$('pause').textContent=paused?'Resume':'Pause'
 }
 function exitGuide(){
- delete $('digits').dataset.last;stage=-1;plan=loose='';guide.close();content.replaceChildren();render()
+ delete $('digits').dataset.last;stage=-1;guide.close();content.replaceChildren();render()
 }
 $('begin').onclick=()=>{audio();guide.showModal();draft=null;startPreset=pref.preset;next(0)}
 $('skip').onclick=()=>next(stage+1)

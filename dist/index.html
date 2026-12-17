@@ -3,25 +3,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080a0e">
-<meta name="description" content="Shift from scrolling to a single task with three guided focus resets and a quiet Pomodoro timer. No account or tracking.">
-<title>Focus Reset</title>
+<meta name="description" content="Shift from scrolling to a single task with a guided 90-second or three-minute focus reset and a quiet Pomodoro timer. No account or tracking.">
+<title>unscroll.study</title>
 <link rel="icon" id="favicon">
 <link rel="stylesheet" href="style.css">
 <script defer src="scene.js"></script>
 <script defer src="ambient.js"></script>
 <script defer src="app.js"></script>
 <header>
-  <strong><i data-i="logo"></i>Focus Reset</strong>
+  <strong><i data-i="logo"></i><span>unscroll<span class="suffix">.study</span></span></strong>
   <div class="tools"><a class="research" href="#science"><i data-i="book"></i>Science</a><span id="count"></span><button id="noise" title="Ambient sounds" aria-label="Ambient sounds" aria-haspopup="dialog"><i data-i="sound"></i><span>Sounds</span></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
 </header>
 <main>
 <section class="card" id="reset">
-  <div class="hero"><canvas aria-hidden="true"></canvas><h1>Focus reset</h1><p>Choose a guided reset to ease into work.</p></div>
-  <div class="choices" role="group" aria-label="Reset type">
-    <button><i data-i="wind"></i><span>Slow breathing<small>Settle down after scrolling</small></span></button>
-    <button><i data-i="layers"></i><span>Clear your mind<small>Set aside unfinished tasks</small></span></button>
-    <button><i data-i="leaf"></i><span>Nature break<small>Give tired eyes a change of scene</small></span></button>
-  </div>
+  <div class="hero"><canvas aria-hidden="true"></canvas><h1>Focus reset</h1><p>Take a breather before you start work.</p></div>
+  <ol id="steps" aria-label="Guided reset steps">
+    <li>Clear distractions<small></small></li>
+    <li>Slow your breathing<small></small></li>
+    <li>Take a quiet pause<small></small></li>
+    <li>Rest your gaze<small></small></li>
+    <li>Choose your first step<small></small></li>
+  </ol>
   <div class="seg" id="duration" role="group" aria-label="Reset length"><button>Quick · 90s</button><button>Full · 3 min</button></div>
   <button id="begin" class="primary"><i data-i="play"></i>Start reset</button>
 </section>
@@ -36,34 +38,21 @@
   <div class="actions"><button id="go"></button><button id="rewind" title="Reset timer" aria-label="Reset timer"><i data-i="reset"></i></button></div>
 </section>
 </main>
-<a href="#science" class="more"><i data-i="book"></i><span>Why these resets work<small>Explore the evidence and its limits across 11 studies and reviews.</small></span><i data-i="down"></i></a>
-<article id="science">
+<details id="science" open>
+<summary class="more"><i data-i="book"></i><span>Why is it so hard to start after scrolling?<small>The science behind the reset · 7 studies and reviews</small></span><i data-i="down"></i></summary>
+<article>
 <div class="intro">
-<span class="eyebrow">The science behind the resets</span>
-<h2>Why is it so hard to start after scrolling?</h2>
 <p>Imagine opening your phone to check a deadline. After a few videos, you close it without checking. You still know how to find the deadline. What slipped was the intention to look it up.</p>
 <p><b>Remembering to do something later is a skill called prospective memory.</b> In a lab experiment, 60 people took a break with TikTok, Twitter, YouTube or quiet rest. After TikTok, people missed more cues to carry out a planned action. Their ability to judge whether a string of letters was a word held up much better. That distinction is why we put your first action right under the clock. <a href="https://doi.org/10.1145/3544548.3580778">Chiossi et al. (2023), CHI</a></p>
 <p>A larger review of 71 studies involving 98,299 people linked heavier short-video use with poorer attention and more difficulty stopping an automatic response. The association can run both ways. People who already struggle to concentrate may also reach for short videos more often. These results don’t establish a universal 30-second attention span. <a href="https://pubmed.ncbi.nlm.nih.gov/41231585/">Nguyen et al. (2025), Psychological Bulletin</a></p>
-<aside><b>What you can expect</b>Each reset gives you a way to pause and choose your next action. The studies below tested individual techniques. None tested this app’s complete 90-second or three-minute routine after scrolling.</aside>
+<aside><b>What you can expect</b>The reset gives you a way to pause and choose your next action. The studies below tested individual techniques. None tested this app’s complete 90-second or three-minute routine after scrolling.</aside>
 </div>
-<nav aria-label="Research topics"><a href="#breathing">Breathing</a><a href="#planning">Unfinished tasks</a><a href="#nature">Nature</a><a href="#starting">Getting started</a><a href="#timing">Timer length</a></nav>
+<nav aria-label="Research topics"><a href="#breathing">Breathing</a><a href="#starting">Getting started</a><a href="#timing">Timer length</a></nav>
 <section id="breathing">
 <h3><i data-i="wind"></i>Slow breathing</h3>
 <p><b>Try this when you feel keyed up.</b> Take an easy breath in, add a small second inhale, then breathe out slowly. Follow the circle for three or six breaths, or breathe normally if the pace feels uncomfortable.</p>
 <p>In a randomized trial, volunteers practiced one of three breathing exercises or mindfulness meditation for five minutes a day for a month. The breathing groups, particularly the group using double inhales and long exhales, showed greater improvements in mood and a bigger drop in breathing rate than the meditation group. <a href="https://pubmed.ncbi.nlm.nih.gov/36630953/">Balban et al. (2023), Cell Reports Medicine</a></p>
 <p><b>What that means here.</b> Feeling calmer is a different outcome from solving more problems. The trial didn’t establish that 30 or 60 seconds of breathing improves study performance. The quiet pause and dot are optional ways to simplify the screen. Research on steady gaze mainly tests sports skills such as aiming. <a href="https://pubmed.ncbi.nlm.nih.gov/27633956/">Lebeau et al. (2016), Journal of Sport &amp; Exercise Psychology</a></p>
-</section>
-<section id="planning">
-<h3><i data-i="layers"></i>Clear your mind</h3>
-<p><b>Try this when another task keeps interrupting your thoughts.</b> “Finish my slides” leaves a decision open. “After lunch, I’ll open slide six and label the graph” tells you where to pick up.</p>
-<p>In experiments, unfinished goals came to mind during unrelated reading. Making a specific plan for those goals reduced the interruptions even though the work itself was still unfinished. <a href="https://pubmed.ncbi.nlm.nih.gov/21688924/">Masicampo &amp; Baumeister (2011), Journal of Personality and Social Psychology</a></p>
-<p>Researchers call the part of your attention that stays with the last task <b>attention residue</b>. Across four studies, people who expected to be rushed when they returned to interrupted work had trouble concentrating on the next task. Briefly planning how to resume helped. That’s why this reset asks both <em>when</em> you’ll return and <em>what</em> you’ll do. <a href="https://doi.org/10.1287/orsc.2017.1184">Leroy &amp; Glomb (2018), Organization Science</a></p>
-</section>
-<section id="nature">
-<h3><i data-i="leaf"></i>Nature break</h3>
-<p><b>Try this when the work feels repetitive.</b> Look outside at trees or take in the landscape for 40 seconds. There’s nothing to find or count.</p>
-<p>In a randomized experiment, 150 students took a 40-second break from a repetitive task to look at a roof covered in flowering plants or bare concrete. Afterward, the green-roof group missed fewer required responses and responded more consistently. The researchers compared two views of equal length. They didn’t establish an ideal break duration or test our illustration. <a href="https://www.sciencedirect.com/science/article/abs/pii/S0272494415000328">Lee et al. (2015), Journal of Environmental Psychology</a></p>
-<p><b>Feeling refreshed is a reasonable goal.</b> A review combining results from short-break studies found small improvements in energy and fatigue. The overall change in task performance was too uncertain to conclude that breaks reliably improved it. <a href="https://pubmed.ncbi.nlm.nih.gov/36044424/">Albulescu et al. (2022), PLOS ONE</a></p>
 </section>
 <section id="starting">
 <h3>Why silence alerts and write one step?</h3>
@@ -77,6 +66,7 @@
 <a href="#timer">Back to the timer</a>
 </section>
 </article>
+</details>
 <footer>Want automatic local screen tracking on Windows? <a href="https://github.com/Lazuli05/studytracker">Try StudyPulse</a>.<aside id="sponsor" hidden></aside></footer>
 <dialog id="custom" aria-labelledby="customTitle">
 <form id="lengthForm">
@@ -90,11 +80,11 @@
 <div class="choices" id="scenes" role="group" aria-label="Soundscape">
 <button>Off</button>
 <button><span>Brown noise<small>Soft, steady low frequencies</small></span></button>
-<button><span>Café<small>Distant conversation, steam and cups</small></span></button>
-<button><span>Airport<small>Terminal hum and passing aircraft</small></span></button>
+<button><span>Rain<small>Steady rainfall with scattered drops</small></span></button>
+<button><span>Breeze<small>Soft gusts and rustling leaves</small></span></button>
 </div>
 <label>Volume<input type="range" min="0" max="100" id="volume"></label>
-<small id="soundInfo">Generated on your device. No music or intelligible speech.</small>
+<small id="soundInfo">Generated on your device. No music or voices.</small>
 </dialog>
 <dialog id="options" aria-labelledby="optTitle">
 <div class="row"><h2 id="optTitle">Settings</h2><button data-close aria-label="Close settings"><i data-i="x"></i></button></div>

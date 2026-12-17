@@ -7,14 +7,36 @@ const assert=require('node:assert')
  p.setDefaultTimeout(3000)
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(require('url').pathToFileURL(process.cwd()+'/dist/index.html').href)
- for(const [width,height] of [[1280,800],[390,844]]){
- await p.setViewportSize({width,height})
- await p.screenshot({path:'tests/'+width+'.png'})
+ for(const [width,height] of [[1280,800],[320,568],[360,740],[430,932],[390,844]]){
+ await p.setViewportSize({width,height});await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)})
+ if([1280,390,320].includes(width))await p.screenshot({path:'tests/'+width+'.png'})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert(await p.evaluate(()=>document.querySelector('header strong').getBoundingClientRect().right<=document.querySelector('.tools').getBoundingClientRect().left))
+ await p.click('#noise')
+ assert(await p.evaluate(()=>mixer.scrollWidth<=mixer.clientWidth))
+ await p.keyboard.press('Escape')
  }
+ assert.equal(await p.title(),'unscroll.study')
+ assert.deepEqual(await p.locator('#scenes button').evaluateAll(items=>items.map(b=>(b.querySelector('span')||b).firstChild.textContent)),['Off','Brown noise','Rain','Breeze'])
+ const levels=await p.evaluate(async()=>{
+  const ac=new OfflineAudioContext(2,48000*47,48000)
+  mix(ac,1,30)
+  const result=await ac.startRendering()
+  room=null
+  const samples=result.getChannelData(0),rms=[]
+  for(let i=48000;i<samples.length;i+=1200){
+   rms.push(Math.sqrt(samples.subarray(i,i+1200).reduce((sum,x)=>sum+x*x,0)/1200))
+  }
+  return [Math.min(...rms),Math.max(...rms)]
+ })
+ console.log('Brown noise RMS range over 46 seconds',levels)
+ assert(levels[0]>.001&&levels[1]<.2)
  
+ await p.click('#science summary')
+ assert(!(await p.isVisible('article')))
  await p.click('.research')
- assert.equal(await p.locator('#science a[href^="https"]').count(),11)
+ assert(await p.isVisible('article'))
+ assert.equal(await p.locator('#science a[href^="https"]').count(),7)
  await p.click('#noise')
  for(const mode of [1,2,3,0]){
   await p.click('#scenes button:nth-child('+(mode+1)+')')
@@ -58,15 +80,18 @@ const assert=require('node:assert')
  await p.keyboard.press('Space')
  assert(await p.evaluate(()=>paused))
  await p.keyboard.press('Escape')
- for(let i=1;i<=3;i++)for(let full=1;full<=2;full++){
+ for(let full=1;full<=2;full++){
  await p.click('#duration button:nth-child('+full+')')
- await p.click('.choices button:nth-child('+i+')')
+ assert.deepEqual(await p.locator('#steps small').allTextContents(),full===1?['10s','30s','20s','20s','10s']:['15s','60s','45s','45s','15s'])
+ await p.reload()
+ assert.equal(await p.getAttribute('#duration button:nth-child('+full+')','aria-pressed'),'true')
  await p.click('#begin')
  
- assert.equal(await p.evaluate(()=>lengths[pref.type][pref.long].reduce((a,b)=>a+b)),full*90)
+ assert.equal(await p.evaluate(()=>lengths[pref.long].reduce((a,b)=>a+b)),full*90)
  for(let j=0;j<4;j++){
  await p.evaluate(()=>{stepEnd=Date.now();tick()})
  assert.equal(await p.evaluate(()=>stage),j+1)
+ await p.waitForSelector(['#halo','#guide.dim','#point','#first'][j])
  }
  
  await p.fill('#first','Write a test');await p.click('#ramps button:nth-child(2)')
