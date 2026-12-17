@@ -181,9 +181,14 @@ function next(n,base=Date.now()){
  $('controls').hidden=n===4
  $('progress').innerHTML='<b></b>'.repeat(5)
  Array.from($('progress').children).forEach((b,i)=>b.style.setProperty('--p',i<n||n===4?'100%':'0%'))
- if(n===0)page('Clear the loop','Make a little room for the next task. Check either item if it helps.','<label><input type="checkbox"> Silence alerts and put your phone out of reach if you can.</label><label><input type="checkbox"> Close feeds and social tabs.</label>')
+ if(n===0)page('Clear the loop','Make a little room for the next task. Check either item if it helps.','<label><input type="checkbox"> <span class="wideReset">Silence alerts and put your phone out of reach if you can.</span><span class="phoneReset">I’ll put my phone away after this reset.</span></label><label><input type="checkbox"> Close feeds and social tabs.</label>')
  else if(n===4){
- page('Take one small step','When the timer starts, I’ll…','<form><input type="text" id="first" maxlength="140" aria-label="First two-minute action" placeholder="Open problem 4 and draw the diagram"><small id="hint">Pick one action you can start in two minutes.</small><div class="seg" id="ramps"></div><small id="rampInfo"></small><button type="submit" class="primary">'+icon('play')+'Start focus</button></form>')
+ page('Take one small step','<span class="wideReset">When the timer starts, I’ll…</span><span class="phoneReset">After this reset, I’ll…</span>','<form><input type="text" id="first" maxlength="140" aria-label="First two-minute action" placeholder="Open problem 4 and draw the diagram"><small id="hint">Pick one action you can start in two minutes.</small><div class="seg" id="ramps"></div><small id="rampInfo"></small><button type="submit" class="primary">'+icon('play')+'Start focus</button><button class="phoneReset" id="phoneAway" type="button">I’ll turn my phone off and start</button></form>')
+ $('phoneAway').onclick=()=>{
+   $('task').value=$('first').value.trim()
+   if(running)play()
+   exitGuide()
+ }
  $('first').value=$('task').value
  buttons($('ramps'),startPreset)
  content.querySelector('form').onsubmit=e=>{
