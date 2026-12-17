@@ -1,4 +1,3 @@
-// Bundle with esbuild (see README). Only loaded for users choosing sync.
 import {initializeApp} from 'firebase/app'
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from 'firebase/auth'
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot} from 'firebase/firestore'

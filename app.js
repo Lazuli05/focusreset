@@ -74,13 +74,39 @@ async function wake(){
 }
 function mark(el,index){Array.from(el.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))}
 function bind(el,fn){Array.from(el.children).forEach((b,i)=>b.onclick=()=>fn(i))}
-const lengths=[[10,30,20,20,10],[15,60,45,45,15]]
+const MIND=0,CLEAR=1,BREATHE=2,QUIET=3,GAZE=4,FIRST=5,STEPS=6
+const MIND_LINES=5
+const lengths=[[0,10,30,20,20,10],[0,15,60,45,45,15]]
 function setDuration(i){
  pref.long=i
  mark($('duration'),i)
- document.querySelectorAll('#steps small').forEach((el,j)=>el.textContent=lengths[i][j]+'s')
+ document.querySelectorAll('#steps small').forEach((el,j)=>el.textContent=j===MIND?'Optional':lengths[i][j]+'s')
  save()
 }
+pref.mind??=[]
+function renderMind(){
+ const list=$('mind')
+ list.hidden=!pref.mind.length
+ list.replaceChildren(...pref.mind.map((item,i)=>{
+  const li=document.createElement('li'),label=document.createElement('label'),box=document.createElement('input'),text=document.createElement('span')
+  box.type='checkbox';box.checked=item.done
+  box.onchange=()=>{item.done=box.checked;save();renderMind()}
+  text.textContent=item.text
+  li.classList.toggle('done',item.done)
+  label.append(box,text);li.append(label)
+  return li
+ }))
+ if(pref.mind.length&&pref.mind.every(item=>item.done)){
+  const clear=document.createElement('button')
+  clear.textContent='All done · clear list'
+  clear.onclick=()=>{pref.mind=[];save();renderMind()}
+  const li=document.createElement('li');li.className='clear';li.append(clear);list.append(li)
+ }
+}
+renderMind()
+function didResetToday(){return pref.resetDay===new Date().toDateString()}
+function resetLabel(){$('begin').innerHTML=icon('play')+(didResetToday()?'Take another reset':'Start reset')}
+resetLabel()
 setDuration(pref.long)
 bind($('duration'),setDuration)
 function buttons(el,i){
@@ -91,13 +117,13 @@ function buttons(el,i){
  if(el.id==='ramps')$('rampInfo').textContent=list[i][0]+' min focus · '+list[i][1]+' min break'
 }
 function editLength(){
- const i=stage===4?startPreset:pref.preset
- ;[$('work').value,$('restTime').value]=stage===4&&draft&&i===3?draft:presets[i]
- $('lengthNote').textContent=stage!==4&&(running||remaining<total)?'Elapsed time counts toward your new length. A shorter interval that has already elapsed will restart.':'Choose 1–180 minutes of focus and 1–60 minutes of rest.'
+ const i=stage===FIRST?startPreset:pref.preset
+ ;[$('work').value,$('restTime').value]=stage===FIRST&&draft&&i===3?draft:presets[i]
+ $('lengthNote').textContent=stage!==FIRST&&(running||remaining<total)?'Elapsed time counts toward your new length. A shorter interval that has already elapsed will restart.':'Choose 1–180 minutes of focus and 1–60 minutes of rest.'
  $('custom').showModal();$('work').select()
 }
 function selectLength(i){
- if(stage===4){startPreset=i;buttons($('ramps'),i);return}
+ if(stage===FIRST){startPreset=i;buttons($('ramps'),i);return}
  const elapsed=total-(running?deadline-Date.now():remaining)
  pref.preset=i;save()
  total=presets[i][+rest]*60000
@@ -110,7 +136,7 @@ $('lengthForm').onsubmit=e=>{
  e.preventDefault()
  const values=[+$('work').value,+$('restTime').value]
  $('custom').close()
- if(stage===4){draft=values}
+ if(stage===FIRST){draft=values}
  else{pref.custom=values;presets[3]=values}
  selectLength(3)
 }
@@ -182,14 +208,16 @@ function page(title,copy,extra=''){
 function next(n,base=Date.now()){
  stage=n;paused=false;$('skip').textContent='Skip step'
  stepLeft=stepMs=lengths[pref.long][n]*1000;stepEnd=base+stepMs
- guide.className=n===3?'dot dim':n===2?'dim':''
- $('step').textContent='Step '+(n+1)+' of 5'
+ guide.className=n===GAZE?'dot dim':n===QUIET?'dim':''
+ $('step').textContent='Step '+(n+1)+' of '+STEPS
  $('pause').textContent='Pause'
- $('controls').hidden=n===4
- $('progress').innerHTML='<b></b>'.repeat(5)
- Array.from($('progress').children).forEach((b,i)=>b.style.setProperty('--p',i<n||n===4?'100%':'0%'))
- if(n===0)page('Clear the loop','Make a little room for the next task. Check either item if it helps.','<label><input type="checkbox"> <span class="wideReset">Silence alerts and put your phone out of reach if you can.</span><span class="phoneReset">I’ll put my phone away after this reset.</span></label><label><input type="checkbox"> Close feeds and social tabs.</label>')
- else if(n===4){
+ $('controls').hidden=n===FIRST||n===MIND
+ $('progress').innerHTML='<b></b>'.repeat(STEPS)
+ Array.from($('progress').children).forEach((b,i)=>b.style.setProperty('--p',i<n||n===FIRST?'100%':'0%'))
+ if(n===FIRST){pref.resetDay=new Date().toDateString();save();resetLabel()}
+ if(n===MIND)askWhatsOnYourMind()
+ else if(n===CLEAR)page('Clear the loop','Make a little room for the next task. Check either item if it helps.','<label><input type="checkbox"> <span class="wideReset">Silence alerts and put your phone out of reach if you can.</span><span class="phoneReset">I’ll put my phone away after this reset.</span></label><label><input type="checkbox"> Close feeds and social tabs.</label>')
+ else if(n===FIRST){
  page('Take one small step','<span class="wideReset">When the timer starts, I’ll…</span><span class="phoneReset">After this reset, I’ll…</span>','<form><input type="text" id="first" maxlength="140" aria-label="First two-minute action" placeholder="Open problem 4 and draw the diagram"><small id="hint">Pick one action you can start in two minutes.</small><div class="seg" id="ramps"></div><small id="rampInfo"></small><button type="submit" class="primary">'+icon('play')+'Start focus</button><button class="phoneReset" id="phoneAway" type="button">I’ll turn my phone off and start</button></form>')
  $('phoneAway').onclick=()=>{
    $('task').value=$('first').value.trim()
@@ -204,19 +232,33 @@ function next(n,base=Date.now()){
  $('task').value=$('first').value.trim();exitGuide();reset(startPreset);play();$('timer').scrollIntoView({block:'center'});$('go').focus({preventScroll:true})
  }
  }else{
- if(n===1)page('Breathe in','Inhale through your nose, add a small sip of air, then exhale through your mouth. Keep it easy. Breathe normally if uncomfortable.','<div id="halo"></div><small id="cycle"></small>')
- if(n===2)page('Rest for a moment','Close your eyes or look away. Let your breathing find its own pace.'+(pref.bell?' Listen for the chime.':' Chimes are off.'))
- if(n===3)page('Rest your gaze','Let your eyes rest on the dot. Blink naturally.','<div id="point"></div>')
+ if(n===BREATHE)page('Breathe in','Inhale through your nose, add a small sip of air, then exhale through your mouth. Keep it easy. Breathe normally if uncomfortable.','<div id="halo"></div><small id="cycle"></small>')
+ if(n===QUIET)page('Rest for a moment','Close your eyes or look away. Let your breathing find its own pace.'+(pref.bell?' Listen for the chime.':' Chimes are off.'))
+ if(n===GAZE)page('Rest your gaze','Let your eyes rest on the dot. Blink naturally.','<div id="point"></div>')
  }
  $('notice').textContent=$('heading').textContent
  guide.scrollTop=0;wake();paint()
 }
+function askWhatsOnYourMind(){
+ page('What’s on your mind?','Any tasks stressing you out? Write them down so you can set them aside. They’ll wait on your timer.','<form><textarea id="worries" rows="'+MIND_LINES+'" aria-label="What’s on your mind, one per line" placeholder="Finish the lab report&#10;Email my TA&#10;Study for Friday’s quiz"></textarea><small>One per line, up to '+MIND_LINES+'.</small><button type="submit" class="primary">Continue</button><button type="button" id="skipMind">Skip</button></form>')
+ const worries=$('worries')
+ worries.value=pref.mind.filter(item=>!item.done).map(item=>item.text).join('\n')
+ worries.onkeydown=e=>{if(e.key==='Enter'&&worries.value.split('\n').length>=MIND_LINES)e.preventDefault()}
+ worries.oninput=()=>{const lines=worries.value.split('\n');if(lines.length>MIND_LINES)worries.value=lines.slice(0,MIND_LINES).join('\n')}
+ $('skipMind').onclick=()=>next(CLEAR)
+ content.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  pref.mind=worries.value.split('\n').map(line=>line.trim().slice(0,140)).filter(Boolean).slice(0,MIND_LINES).map(text=>({text,done:false}))
+  save();renderMind();next(CLEAR)
+ }
+}
 function paint(){
+ if(stage===MIND){document.title='What’s on your mind · unscroll.study';return}
  let t=Math.max(0,stepMs-stepLeft)
  $('left').textContent=clock(stepLeft)
- document.title=stage===4?'First step · unscroll.study':clock(stepLeft)+' · Reset · unscroll.study'
+ document.title=stage===FIRST?'First step · unscroll.study':clock(stepLeft)+' · Reset · unscroll.study'
  $('progress').children[stage].style.setProperty('--p',Math.min(100,t/stepMs*100)+'%')
- if(stage===4){if(stepLeft<=0)$('hint').textContent='Take your time. Start when you’re ready.';return}
+ if(stage===FIRST){if(stepLeft<=0)$('hint').textContent='Take your time. Start when you’re ready.';return}
  if($('halo')){
  let s=t%10000/1000
  $('heading').textContent=s<2.5?'Breathe in':s<4?'One small sip of air':'Breathe out slowly'
@@ -225,7 +267,7 @@ function paint(){
  }
 }
 function pauseGuide(){
- if(stage===4)return
+ if(stage===FIRST||stage===MIND)return
  if(paused)stepEnd=Date.now()+stepLeft
  else stepLeft=Math.max(0,stepEnd-Date.now())
  paused=!paused;$('pause').textContent=paused?'Resume':'Pause'
@@ -250,10 +292,10 @@ function tick(){
  let now=Date.now()
  if(stage>=0&&!paused){
  stepLeft=Math.max(0,stepEnd-now)
- if(!stepLeft&&stage<4){
+ if(!stepLeft&&stage!==MIND&&stage<FIRST){
 
  if(now-stepEnd<1000)chime();next(stage+1,stepEnd)
- }else if(stepLeft>0||stage!==4||!$('hint').textContent.startsWith('Take'))paint()
+ }else if(stepLeft>0||stage!==FIRST||!$('hint').textContent.startsWith('Take'))paint()
  }else if(running){
  remaining=deadline-now
  if(remaining<=0)finish();else display()

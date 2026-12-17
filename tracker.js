@@ -1,15 +1,13 @@
-// Adapted from StudyPulse Web. Local OCR and screen data stay in this component.
 const pulse=(()=>{
   const host=document.getElementById('study')
   const root=host.attachShadow({mode:'open'})
   const sheet=document.createElement('link')
-  sheet.rel='stylesheet';sheet.href='pulse.css?v=6'
+  sheet.rel='stylesheet';sheet.href='pulse.css?v=7'
   root.append(sheet,document.getElementById('pulseTemplate').content.cloneNode(true))
   const $=id=>root.getElementById(id)
   const pomo={get phase(){return rest?'rest':'focus'},get running(){return running}}
   function setAmbient(state){host.dataset.state=state}
   let owner=localStorage.getItem('pulseOwner')||'local'
-  // ── Procedural Moonlit Landscape Canvas (unscroll.study style) ─────
   function drawLandscape(canvas) {
     if (!canvas) return;
     const c = canvas.getContext('2d');
@@ -75,9 +73,9 @@ const pulse=(()=>{
   }
   drawLandscape($('sceneCanvas'));
 
-  // ── Local Storage Persistence ────────────────────────────────────
   const STORE_SETTINGS = 'studypulse_web_settings_v2';
   const STORE_RULES = 'studypulse_web_rules_v2';
+  const STORE_APPS = 'studypulse_web_apps_v1';
   let STORE_BLOCKS = 'pulse.blocks.'+owner;
 
   const DEFAULT_SETTINGS = {
@@ -98,6 +96,7 @@ const pulse=(()=>{
 
   let settings = { ...DEFAULT_SETTINGS, ...loadJson(STORE_SETTINGS, {}) };
   let rules = loadJson(STORE_RULES, []);
+  let appMarks = loadJson(STORE_APPS, {});
   let allBlocks = loadJson(STORE_BLOCKS, {});
 
   function localDateStr(d = new Date()) {
@@ -137,7 +136,6 @@ const pulse=(()=>{
     el._t = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
-  // ── Universal, User-Driven Client-Side Classifier ────────────────
   function containsWholePhrase(haystack, phrase) {
     if (!phrase || haystack.length < phrase.length) return false;
     let start = 0;
@@ -181,21 +179,43 @@ const pulse=(()=>{
     return [pts, hits];
   }
 
-  // A shared tab can remain the capture source even when the user switches tabs.
   try {
     navigator.mediaDevices?.setCaptureHandleConfig?.({handle:'unscroll-dashboard',permittedOrigins:[location.origin]})
-  } catch {} // Embedded pages may lack capture handle support.
+  } catch {}
   function showingDashboard(track){
     if(track.getCaptureHandle?.()?.handle==='unscroll-dashboard')return true
     if(track.getSettings().displaySurface==='browser'&&track.getCaptureHandle)return false
     return !document.hidden && document.hasFocus()
   }
   function dashboardFrame(){
-    return {state:'neutral',category:'tracker_ui',categoryLabel:'Study dashboard',label:'unscroll.study',
+    return {state:'neutral',category:'tracker_ui',categoryLabel:'This dashboard',label:'unscroll.study',app:'self',appName:'unscroll.study',kind:'self',
       summary:'Time on this dashboard counts as neutral.',signals:[{label:'Study dashboard',impact:0}],ocrPreview:''}
   }
-  function classifyFrame(ocrText, wordCount, visual, staticSecs) {
-    // A domain in a background tab title alone does not identify the foreground page.
+  const markable=key=>/^(app|site):/.test(key||'')
+  function appInfo(app){
+    if(!app)return {app:'unknown',appName:'Unrecognized window',kind:'unknown',categoryLabel:'App not read'}
+    return {app:app.key,appName:app.name,kind:app.kind,categoryLabel:app.kind==='site'?(app.browser?'Website · '+app.browser:'Website'):'App'}
+  }
+  function classifyFrame(ocrText, wordCount, visual, staticSecs, app) {
+    const auto=classifyContent(ocrText, wordCount, visual, staticSecs)
+    if(auto.state==='idle')return {...auto,auto:'idle'}
+    const who=appInfo(app)
+    const found=app?[{label:`Detected ${app.name} from the ${app.via}`,impact:0}]:[]
+    const mark=app&&appMarks[app.key]
+    const name={studying:'Studying',neutral:'Neutral',distracted:'Distraction'}
+    if(mark){
+      const isRest=pomo.phase==='rest'&&pomo.running
+      const state=isRest&&mark.state==='distracted'?'neutral':mark.state
+      return {...auto,...who,auto:auto.state,state,label:who.appName,
+        signals:[{label:`You marked ${who.appName} as ${name[mark.state]}`,impact:state==='studying'?5:state==='distracted'?-5:0},...found],
+        summary:`You marked this as ${name[mark.state]}`+(state!==mark.state?' (break time counts as neutral)':'')}
+    }
+    const summary=app?`Not marked yet · ${auto.summary}`
+      :settings.ocrEnabled?'Couldn’t read an app name. Keep the menu bar, title bar or address bar on screen.'
+      :'Turn on screen text reading in Tracking settings to see app names.'
+    return {...auto,...who,auto:auto.state,label:who.appName,signals:[...found,...auto.signals].slice(0,5),summary}
+  }
+  function classifyContent(ocrText, wordCount, visual, staticSecs) {
     if(/studypulse|unscroll[.\s]*study/i.test(ocrText)&&/screen tracking|tracking settings|focus score|sync & friends/i.test(ocrText))return dashboardFrame()
     const isRest = pomo.phase === 'rest' && pomo.running;
     if (staticSecs >= settings.idleTimeoutSecs) {
@@ -212,7 +232,6 @@ const pulse=(()=>{
 
     const textL = (ocrText || '').toLowerCase();
 
-    // User-pinned rules ALWAYS take top priority
     for (const r of rules) {
       if (r.pattern && containsWholePhrase(textL, r.pattern.toLowerCase())) {
         const effState = (isRest && r.state === 'distracted') ? 'neutral' : r.state;
@@ -261,7 +280,6 @@ const pulse=(()=>{
       signals.push({ label: `Clean reading layout (${wordCount} words)`, impact: 0.7 });
     }
 
-    // Strict priority: Distracted > Studying > Neutral
     let state = 'neutral';
     if (dist >= 1.5 && dist >= study * 0.85) state = 'distracted';
     else if (study - dist >= 1.1) state = 'studying';
@@ -291,7 +309,6 @@ const pulse=(()=>{
     };
   }
 
-  // ── Pure-JS Visual CV + 64x36 Thumbnail Diff ─────────────────────
   const THUMB_W = 64, THUMB_H = 36;
   let prevThumb = null;
 
@@ -347,7 +364,6 @@ const pulse=(()=>{
     return { frameDelta, centerMotion, highSatRatio: highSat / n, bimodalContrast };
   }
 
-  // ── Lazy On-Device WASM OCR (Tesseract.js) ───────────────────────
   let tessWorker = null, tessLoading = false, ocrBusy = false;
   let cachedOcrText = '', cachedOcrWords = 0, lastOcrAt = 0;
 
@@ -375,7 +391,6 @@ const pulse=(()=>{
     return tessWorker;
   }
 
-  // ── Block Recording + Retroactive AFK & Rules ────────────────────
   function recordBlock(nowTs, dtSecs, cls) {
     if(dtSecs<=0)return
     const day = localDateStr(new Date((nowTs-1) * 1000));
@@ -387,7 +402,8 @@ const pulse=(()=>{
     if (!allBlocks[day]) allBlocks[day] = [];
     const list = allBlocks[day];
     const last = list[list.length - 1];
-    if (last && last.state === cls.state && last.category === cls.category && (nowTs - last.end_ts) <= 20) {
+    const rest = !!(pomo.phase === 'rest' && pomo.running);
+    if (last && last.state === cls.state && last.category === cls.category && (last.app || '') === (cls.app || '') && (last.auto || '') === (cls.auto || '') && !!last.rest === rest && (nowTs - last.end_ts) <= 20) {
       last.end_ts = nowTs;
       last.duration_secs += dtSecs;
       if (cls.label) last.title = cls.label;
@@ -402,6 +418,9 @@ const pulse=(()=>{
         category_label: cls.categoryLabel,
         title: cls.label || cls.categoryLabel,
         ocr: cls.ocrPreview || '',
+        ...(cls.app ? { app: cls.app, app_name: cls.appName, kind: cls.kind } : {}),
+        ...(cls.auto ? { auto: cls.auto } : {}),
+        ...(rest ? { rest: true } : {}),
       });
     }
     saveJson(STORE_BLOCKS, allBlocks);
@@ -437,11 +456,11 @@ const pulse=(()=>{
     const pat = rule.pattern.toLowerCase();
     let count = 0;
     for (const b of list) {
+      if (b.app && appMarks[b.app]) continue;
       const hay = `${b.title || ''} ${b.ocr || ''}`.toLowerCase();
       if (containsWholePhrase(hay, pat)) {
-        b.state = rule.state;
-        b.category = rule.state === 'studying' ? 'notes_reading' : 'social_gaming';
-        b.category_label = rule.state === 'studying' ? 'Pinned Study' : 'Pinned Distraction';
+        b.state = b.rest && rule.state === 'distracted' ? 'neutral' : rule.state;
+        if (b.auto) b.auto = b.state;
         count++;
       }
     }
@@ -449,9 +468,44 @@ const pulse=(()=>{
     return count;
   }
 
-  // ── Screen Capture Loop via Background-Safe Inline Worker ────────
+  function markApp(key, name, state) {
+    if (!markable(key)) return;
+    const current = appMarks[key] && appMarks[key].state;
+    if (current === state) state = null;
+    if (state) appMarks[key] = { name, state };
+    else delete appMarks[key];
+    saveJson(STORE_APPS, appMarks);
+    for (const list of Object.values(allBlocks)) {
+      for (const b of list) {
+        if (b.app !== key || b.state === 'idle') continue;
+        b.state = state ? (b.rest && state === 'distracted' ? 'neutral' : state) : (b.auto || b.state);
+      }
+    }
+    saveJson(STORE_BLOCKS, allBlocks);
+    if (lastCls && lastCls.app === key) {
+      lastCls = classifyFrame(cachedOcrText, cachedOcrWords, lastVisual, staticSecs, cachedApp);
+      showFrame(lastCls);
+    }
+    renderDashboard();
+    const label = { studying: 'Studying', neutral: 'Neutral', distracted: 'Distraction' }[state];
+    toast(state ? `${name} → ${label}` : `${name} is detected automatically again`);
+  }
+
   let mediaStream = null, tickWorker = null, lastSampleTs = 0, staticSecs = 0, afkBackfilled = false;
-  let lastCls = null;
+  let lastCls = null, lastVisual = { frameDelta: 1, centerMotion: 0, highSatRatio: 0, bimodalContrast: 0 };
+  let cachedApp = null, cachedAppAt = 0;
+  const stripCanvas = document.createElement('canvas');
+  async function readTopStrip(video) {
+    const h = Math.round(video.videoHeight * 0.13);
+    const scale = Math.min(2.5, 5000 / video.videoWidth);
+    stripCanvas.width = Math.round(video.videoWidth * scale);
+    stripCanvas.height = Math.round(h * scale);
+    const c = stripCanvas.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(video, 0, 0, video.videoWidth, h, 0, 0, stripCanvas.width, stripCanvas.height);
+    const { data } = await tessWorker.recognize(stripCanvas);
+    return (data.lines || []).map(l => ({ text: l.text, top: l.bbox.y0 }));
+  }
 
   function createTickWorker(ms) {
     const code = `let t = setInterval(() => postMessage(Date.now()), ${ms}); onmessage = (e) => { if (e.data === 'stop') clearInterval(t); };`;
@@ -465,7 +519,7 @@ const pulse=(()=>{
     }
     try {
       mediaStream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 1, max: 2 }, width: { ideal: 1280 }, displaySurface: 'monitor' },
+        video: { frameRate: { ideal: 1, max: 2 }, width: { ideal: 1920 }, displaySurface: 'monitor' },
         audio: false,
       });
     } catch (_) {
@@ -497,7 +551,7 @@ const pulse=(()=>{
   function stopScreenTracking() {
     if (tickWorker) { tickWorker.postMessage('stop'); tickWorker.terminate(); tickWorker = null; }
     if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
-    $('capVideo').srcObject = null; cachedOcrText='';cachedOcrWords=0;lastCls=null;
+    $('capVideo').srcObject = null; cachedOcrText='';cachedOcrWords=0;lastCls=null;cachedApp=null;cachedAppAt=0;
     $('whyOcr').textContent='Screen sharing stopped.'
     $('whyReasons').replaceChildren()
     $('trackBtn').classList.remove('stop-btn');
@@ -557,17 +611,34 @@ const pulse=(()=>{
       ocrCanvas.height = Math.round((video.videoHeight - cropTop) * scale);
       ocrCanvas.getContext('2d').drawImage(video, 0, cropTop, video.videoWidth, video.videoHeight - cropTop, 0, 0, ocrCanvas.width, ocrCanvas.height);
       const source=mediaStream
+      const screenChangedALot = visual.frameDelta > 0.2
       tessWorker.recognize(ocrCanvas).then(({ data }) => {
         if(!settings.ocrEnabled||mediaStream!==source||showingDashboard(source.getVideoTracks()[0]))return
         cachedOcrText = (data && data.text) || '';
         cachedOcrWords = cachedOcrText.split(/\s+/).filter(Boolean).length;
+        return readTopStrip(video).then(lines => {
+          if (mediaStream !== source) return;
+          const app = window.identifyApp ? window.identifyApp(lines) : null;
+          if (app) { cachedApp = app; cachedAppAt = Date.now(); }
+          else if (screenChangedALot || Date.now() - cachedAppAt > 20000) cachedApp = null;
+        });
       }).catch(() => {}).finally(() => { ocrBusy = false; });
     }
 
-    const cls = selfView ? dashboardFrame() : classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs);
-    lastCls = cls;
-    $('quickOverride').style.display=cls.category==='tracker_ui'?'none':'flex'
+    const cls = selfView ? dashboardFrame() : classifyFrame(cachedOcrText, cachedOcrWords, visual, staticSecs, settings.ocrEnabled ? cachedApp : null);
+    lastCls = cls; lastVisual = visual;
     if(!(rest&&running)&&stage<0)recordBlock(nowTs,dt,cls);
+    showFrame(cls);
+    renderDashboard();
+  }
+
+  function showFrame(cls) {
+    const markNow = markable(cls.app) && cls.state !== 'idle';
+    $('quickOverride').style.display = markNow ? 'flex' : 'none';
+    const mark = markNow && appMarks[cls.app] ? appMarks[cls.app].state : '';
+    $('markStudyNow').className = mark === 'studying' ? 'study-active' : '';
+    $('markNeutralNow').className = mark === 'neutral' ? 'active' : '';
+    $('markDistNow').className = mark === 'distracted' ? 'dist-active' : '';
 
     const isRest = pomo.phase === 'rest' && pomo.running;
     $('statusChip').className = 'status-pill ' + (isRest ? 'rest' : cls.state);
@@ -575,11 +646,9 @@ const pulse=(()=>{
       : cls.state === 'studying' ? 'Studying'
       : cls.state === 'distracted' ? 'Distracted'
       : cls.state === 'idle' ? 'AFK' : 'Neutral';
-    $('topicTag').textContent = cls.categoryLabel;
+    $('topicTag').textContent = cls.state === 'idle' ? 'AFK' : cls.categoryLabel;
     $('nowTitle').textContent = cls.state === 'idle' ? 'Away from keyboard' : cls.label;
     $('nowSub').textContent = cls.summary || 'Tracking locally on this device';
-    $('markStudyNow').className = cls.state === 'studying' ? 'study-active' : '';
-    $('markDistNow').className = cls.state === 'distracted' ? 'dist-active' : '';
 
     $('whyReasons').innerHTML = cls.signals.map(s => {
       const c = s.impact > 0.1 ? 'pos' : s.impact < -0.1 ? 'neg' : '';
@@ -591,20 +660,17 @@ const pulse=(()=>{
       : (tessLoading ? 'Loading on-device WASM OCR...' : 'No readable on-screen text captured yet.');
 
     setAmbient(isRest ? 'rest' : cls.state);
-    renderDashboard();
   }
 
-  // ── Dashboard Aggregation & Rendering ────────────────────────────
   let selectedDate = localDateStr();
   let activeTab = 'subjects';
 
-  const TOPIC_COLORS = {
-    notes_reading: '#86eed5',
-    lectures_research: '#92d7ff',
-    study_tools: '#c5a3ff',
-    social_gaming: '#f87b86',
-    browser_other: '#6d7785',
-  };
+  function appOf(b) {
+    if (b.app) return { key: b.app, name: b.app_name || b.title, kind: b.kind || '' };
+    if (b.category === 'notes_reading' && b.title === 'Pomodoro') return { key: 'timer', name: 'Pomodoro timer', kind: 'timer' };
+    if (b.category === 'tracker_ui') return { key: 'self', name: 'unscroll.study', kind: 'self' };
+    return { key: 'earlier', name: 'Earlier tracking', kind: 'earlier' };
+  }
 
   function summarizeDay(dateStr) {
     const blocks = allBlocks[dateStr] || [];
@@ -625,9 +691,12 @@ const pulse=(()=>{
         neutral += b.duration_secs;
       }
       if (b.state !== 'idle') {
-        const k = b.category || 'browser_other';
-        if (!topics[k]) topics[k] = { category: k, label: b.category_label || 'General', secs: 0 };
-        topics[k].secs += b.duration_secs;
+        const a = appOf(b);
+        if (!topics[a.key]) topics[a.key] = { ...a, secs: 0, studying: 0, neutral: 0, distracted: 0, browser: '' };
+        const t = topics[a.key];
+        t.secs += b.duration_secs;
+        t[b.state] = (t[b.state] || 0) + b.duration_secs;
+        if (b.category_label && b.category_label.startsWith('Website · ')) t.browser = b.category_label.slice(10);
       }
     }
     const denom = study + dist;
@@ -642,7 +711,6 @@ const pulse=(()=>{
 
   let others=[]
   function renderActivityRing(d,hasRemote){
-    // Only this device has a complete breakdown, including idle and neutral seconds.
     const seconds=[d.study,d.dist,d.neutral,d.idle]
     const colors=['var(--mint)','var(--coral)','#96aac7','var(--amber)']
     const ids=['shareStudy','shareDist','shareNeutral','shareIdle']
@@ -691,7 +759,6 @@ const pulse=(()=>{
     $('kpiStreak').textContent = fmtDur(d.streak);
 
     d.study=localStudy;d.dist=localDist
-    // Real Wall-Clock Timeline
     const track = $('tlTrack');
     let sleepSecs = 0;
     if (d.blocks.length === 0) {
@@ -747,27 +814,38 @@ const pulse=(()=>{
       ${sleepSecs >= 60 ? `<span class="leg-item"><span class="leg-dot g"></span> Paused / Closed ${fmtDur(sleepSecs)}</span>` : ''}
     `;
 
-    // Breakdown
     const body = $('breakdownBody');
     if (activeTab === 'subjects') {
       if (!d.topics.length) {
-        body.innerHTML = `<div class="empty">Categories appear once you track or start a Pomodoro.</div>`;
+        body.innerHTML = `<div class="empty">Apps and websites appear here once you share your screen or run a Pomodoro.</div>`;
       } else {
         const mx = Math.max(...d.topics.map(t => t.secs), 1);
+        const sub = { site: 'Website', app: 'App', timer: 'Timer only, no screen shared', self: 'This dashboard · always neutral',
+          unknown: 'Couldn’t read the menu bar, title bar or address bar', earlier: 'Tracked before app names were added' };
         body.innerHTML = `<div class="app-list">${d.topics.map(t => {
-          const w = Math.max(4, (t.secs / mx) * 100);
-          const col = TOPIC_COLORS[t.category] || 'var(--blue)';
+          const w = Math.max(3, (t.secs / mx) * 100);
+          const part = k => ((t[k] || 0) / t.secs * w).toFixed(2);
+          const mark = appMarks[t.key] && appMarks[t.key].state;
+          const kind = t.kind === 'site' && t.browser ? `Website · ${t.browser}` : (sub[t.kind] || 'App');
+          const btn = (state, text, cls) => `<button data-mark="${state}" class="${mark === state ? cls : ''}" aria-pressed="${mark === state}">${text}</button>`;
           return `
             <div class="app-row">
               <div class="app-left">
                 <div class="app-name-row">
-                  <span class="app-title"><span class="feed-dot" style="background:${col};"></span><span>${esc(t.label)}</span></span>
+                  <span class="app-title"><span>${esc(t.name)}</span></span>
                   <span class="app-dur num">${fmtDur(t.secs)}</span>
                 </div>
-                <div class="bar-bg"><div class="bar-val" style="width:${w.toFixed(1)}%; background:${col};"></div></div>
+                <div class="app-meta"><span class="app-kind">${esc(kind)}${markable(t.key) && !mark ? ' · not marked' : ''}</span>
+                  ${markable(t.key) ? `<div class="seg compact mark-seg" data-key="${esc(t.key)}" data-name="${esc(t.name)}" role="group" aria-label="Mark ${esc(t.name)}">
+                    ${btn('studying', 'Studying', 'study-active')}${btn('neutral', 'Neutral', 'active')}${btn('distracted', 'Distraction', 'dist-active')}
+                  </div>` : ''}</div>
+                <div class="bar-bg stack"><div class="bar-val" style="width:${part('studying')}%;background:var(--mint)"></div><div class="bar-val" style="width:${part('neutral')}%;background:#96aac7"></div><div class="bar-val" style="width:${part('distracted')}%;background:var(--coral)"></div></div>
               </div>
             </div>`;
         }).join('')}</div>`;
+        body.querySelectorAll('.mark-seg button').forEach(b => {
+          b.addEventListener('click', () => { const g = b.parentElement; markApp(g.dataset.key, g.dataset.name, b.dataset.mark); });
+        });
       }
     } else {
       const days = [];
@@ -803,27 +881,8 @@ const pulse=(()=>{
       });
     }
 
-    $('recentCount').textContent = selectedDate === today ? 'Today' : selectedDate;
-    const rec = [...d.blocks].reverse().slice(0, 18);
-    if (!rec.length) {
-      $('feedList').innerHTML = `<div class="empty">No tracked sessions yet.</div>`;
-    } else {
-      $('feedList').innerHTML = rec.map(b => `
-        <div class="feed-row">
-          <div class="feed-left">
-            <span class="feed-dot ${b.state}"></span>
-            <div class="feed-text">
-              <div class="feed-title">${esc(b.title || b.category_label)}</div>
-              <div class="feed-meta">${esc(b.category_label)} · ${fmtClock(b.start_ts)}</div>
-            </div>
-          </div>
-          <span class="feed-dur num">${fmtDur(b.duration_secs)}</span>
-        </div>`).join('');
-    }
-
   }
 
-  // ── Settings Modal ───────────────────────────────────────────────
   let pendingGoalMins = settings.dailyGoalMins;
 
   function renderRulesChips() {
@@ -867,13 +926,12 @@ const pulse=(()=>{
   }
   function closeSettings() { $('settingsBg').classList.remove('open'); }
 
-  // ── Event Wiring ─────────────────────────────────────────────────
   $('trackBtn').addEventListener('click', () => {
     if (mediaStream) stopScreenTracking();
     else startScreenTracking();
   });
-  $('markStudyNow').addEventListener('click', () => { if (lastCls && lastCls.label) addCustomRule(lastCls.label, 'studying'); });
-  $('markDistNow').addEventListener('click', () => { if (lastCls && lastCls.label) addCustomRule(lastCls.label, 'distracted'); });
+  for (const [id, state] of [['markStudyNow', 'studying'], ['markNeutralNow', 'neutral'], ['markDistNow', 'distracted']])
+    $(id).addEventListener('click', () => { if (lastCls && markable(lastCls.app)) markApp(lastCls.app, lastCls.appName, state); });
 
   $('whyToggle').addEventListener('click', () => {
     const open = $('whyPanel').classList.toggle('open');
@@ -895,7 +953,6 @@ const pulse=(()=>{
     });
   });
 
-  // Settings modal events
   $('settingsBtn').addEventListener('click', openSettings);
   $('goalBox').addEventListener('click', openSettings);
   $('closeSettingsBtn').addEventListener('click', closeSettings);
@@ -943,7 +1000,6 @@ const pulse=(()=>{
     toast(`Cleared ${selectedDate}`);
   });
 
-  // Pomodoro time fills the log only while screen analysis is off.
   let last=0,until=0,lastDay=localDateStr()
   function accountTime(){
     const now=Math.floor(Date.now()/1000)
