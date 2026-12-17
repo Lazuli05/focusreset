@@ -489,6 +489,81 @@ const pulse=(()=>{
     return count;
   }
 
+  const simplified=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'')
+  function editDistance(a,b){
+    let previous=Array.from({length:b.length+1},(_,i)=>i)
+    for(let i=1;i<=a.length;i++){
+      const current=[i]
+      for(let j=1;j<=b.length;j++)current[j]=Math.min(previous[j]+1,current[j-1]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1))
+      previous=current
+    }
+    return previous[b.length]
+  }
+  function looksLikeMisreadOf(misread,name,kind){
+    const a=simplified(misread),b=simplified(name)
+    if(!a||!b||a===b)return a===b
+    if(editDistance(a,b)<=Math.floor(b.length/6))return true
+    const cutOffTitle=kind==='app'&&a.length>=4&&a.length>=b.length*0.5&&b.includes(a)
+    return cutOffTitle
+  }
+  function appTotals(){
+    const totals={}
+    for(const list of Object.values(allBlocks))for(const b of list){
+      if(!markable(b.app))continue
+      totals[b.app]??={key:b.app,name:b.app_name||b.title,kind:b.kind,secs:0}
+      totals[b.app].secs+=b.duration_secs
+    }
+    for(const [key,mark] of Object.entries(appMarks)){
+      totals[key]??={key,name:mark.name,kind:key.split(':')[0],secs:0}
+      totals[key].marked=true
+    }
+    return Object.values(totals)
+  }
+  function knownAppFor(read){
+    const candidates=appTotals().filter(app=>app.kind===read.kind&&(app.marked||app.secs>=20)&&looksLikeMisreadOf(read.name,app.name,read.kind))
+    const best=candidates.sort((a,b)=>(b.marked-a.marked)||(b.secs-a.secs))[0]
+    return best?{...read,key:best.key,name:best.name}:null
+  }
+  let pendingApp=null
+  function settleApp(read,screenChangedALot){
+    if(!read){
+      pendingApp=null
+      if(screenChangedALot||Date.now()-cachedAppAt>20000)cachedApp=null
+      return
+    }
+    const known=knownAppFor(read)
+    const confirmed=known||(pendingApp&&pendingApp.key===read.key?read:null)
+    if(confirmed){
+      if(!known)mergeMisreadApps()
+      cachedApp=confirmed;cachedAppAt=Date.now();pendingApp=null
+      return
+    }
+    pendingApp=read
+    cachedApp=null
+  }
+  function mergeMisreadApps(){
+    const totals=appTotals()
+    const targetFor=small=>totals
+      .filter(big=>big.key!==small.key&&big.kind===small.kind&&(big.marked||big.secs>=small.secs*3)&&looksLikeMisreadOf(small.name,big.name,small.kind))
+      .sort((a,b)=>(b.marked-a.marked)||(b.secs-a.secs))[0]
+    const moves={}
+    for(const small of totals){
+      if(small.marked||small.secs>=60)continue
+      const big=targetFor(small)
+      if(big)moves[small.key]=big
+    }
+    if(!Object.keys(moves).length)return
+    for(const list of Object.values(allBlocks))for(const b of list){
+      const big=moves[b.app]
+      if(!big)continue
+      b.app=big.key;b.app_name=big.name
+      const mark=appMarks[big.key]
+      if(mark&&b.state!=='idle')b.state=b.rest&&mark.state==='distracted'?'neutral':mark.state
+    }
+    saveJson(STORE_BLOCKS,allBlocks)
+  }
+  mergeMisreadApps()
+
   function markApp(key, name, state) {
     if (!markable(key)) return;
     const current = appMarks[key] && appMarks[key].state;
@@ -496,6 +571,7 @@ const pulse=(()=>{
     if (state) appMarks[key] = { name, state };
     else delete appMarks[key];
     saveJson(STORE_APPS, appMarks);
+    if (state) mergeMisreadApps();
     for (const list of Object.values(allBlocks)) {
       for (const b of list) {
         if (b.app !== key || b.state === 'idle') continue;
@@ -515,6 +591,7 @@ const pulse=(()=>{
   let mediaStream = null, tickWorker = null, lastSampleTs = 0, staticSecs = 0, afkBackfilled = false;
   let lastCls = null, lastVisual = { frameDelta: 1, centerMotion: 0, highSatRatio: 0, bimodalContrast: 0 };
   let cachedApp = null, cachedAppAt = 0, cachedDashboardLines = 0;
+  const OCR_IDLE_INTERVAL = 15000;
   const stripCanvas = document.createElement('canvas');
   async function readTopStrip(video) {
     const h = Math.round(video.videoHeight * 0.13);
@@ -622,7 +699,7 @@ const pulse=(()=>{
     }
 
     const shouldOcr = !selfView && settings.ocrEnabled && tessWorker && !ocrBusy && staticSecs < settings.idleTimeoutSecs
-      && (visual.frameDelta >= 0.015 || (Date.now() - lastOcrAt) > 15000);
+      && (visual.frameDelta >= 0.015 || (Date.now() - lastOcrAt) > OCR_IDLE_INTERVAL);
     if (shouldOcr) {
       ocrBusy = true;
       lastOcrAt = Date.now();
@@ -640,12 +717,12 @@ const pulse=(()=>{
         cachedOcrText = content.text;
         cachedDashboardLines = content.dashboardLines;
         cachedOcrWords = cachedOcrText.split(/\s+/).filter(Boolean).length;
-        return readTopStrip(video).then(lines => {
+        const readApp = () => readTopStrip(video).then(lines => {
           if (mediaStream !== source) return;
           const app = window.identifyApp ? window.identifyApp(lines, { ignoreSites: [OWN_SITE] }) : null;
-          if (app) { cachedApp = app; cachedAppAt = Date.now(); }
-          else if (screenChangedALot || Date.now() - cachedAppAt > 20000) cachedApp = null;
+          settleApp(app, screenChangedALot);
         });
+        return readApp().then(() => pendingApp && mediaStream === source ? readApp() : null);
       }).catch(() => {}).finally(() => { ocrBusy = false; });
     }
 
@@ -1097,6 +1174,7 @@ const pulse=(()=>{
       localStorage.setItem('pulseOwner',uid)
       STORE_BLOCKS=nextKey
       allBlocks=loadJson(STORE_BLOCKS,{})
+      mergeMisreadApps()
       selectedDate=localDateStr()
       document.getElementById('task').value=''
       renderDashboard()
