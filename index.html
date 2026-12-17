@@ -6,10 +6,10 @@
 <meta name="description" content="Shift from scrolling to a single task with a guided 90-second or three-minute focus reset and a quiet Pomodoro timer. No account or tracking.">
 <title>unscroll.study</title>
 <link rel="icon" id="favicon">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=timer-controls-2">
 <script defer src="scene.js"></script>
 <script defer src="ambient.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=timer-controls-2"></script>
 <header>
   <strong><i data-i="logo"></i><span>unscroll<span class="suffix">.study</span></span></strong>
   <div class="tools"><a class="research" href="#science"><i data-i="book"></i>Science</a><span id="count"></span><button id="noise" title="Ambient sounds" aria-label="Ambient sounds" aria-haspopup="dialog"><i data-i="sound"></i><span>Sounds</span></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
@@ -67,7 +67,7 @@
 </section>
 </article>
 </details>
-<footer>Want automatic local screen tracking on Windows? <a href="https://github.com/Lazuli05/studytracker">Try StudyPulse</a>.<aside id="sponsor" hidden></aside></footer>
+<footer hidden><aside id="sponsor"></aside></footer>
 <dialog id="custom" aria-labelledby="customTitle">
 <form id="lengthForm">
 <div class="row"><h2 id="customTitle">Custom timer</h2><button type="button" data-close aria-label="Cancel"><i data-i="x"></i></button></div>
