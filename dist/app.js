@@ -19,7 +19,7 @@ const paths={
  off:'M3 3l18 18M5 7q1 6-2 10h14M9 4a6 6 0 0 1 9 5l1 4M10 20q2 3 4 0'}
 function icon(k){return '<i aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(k==='logo'?2.4:1.7)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'"><path d="'+paths[k]+'"/></svg></i>'}
 document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
-let pref={type:0,long:0,preset:0,bell:true,noise:false,volume:30,count:0}
+let pref={type:0,long:0,preset:0,bell:true,noise:false,custom:[30,5],volume:30,count:0}
 try{Object.assign(pref,JSON.parse(localStorage.getItem('focus-v1')))}catch{}
 function save(){try{localStorage.setItem('focus-v1',JSON.stringify(pref))}catch{}}
 function today(add=0){
@@ -30,18 +30,13 @@ function today(add=0){
  $('count').title=pref.count+' focus sessions completed today'
 }
 today()
-let ctx,gain,lock,asking=false
+let ctx,lock,asking=false
+pref.scene??=pref.noise?1:0
 function audio(){
- if(!window.AudioContext)return
+ if(!window.AudioContext){$('soundInfo').textContent='This browser does not support Web Audio.';return}
  ctx??=new AudioContext()
  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
- if(pref.noise&&!gain){
- let buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),data=buf.getChannelData(0),v=0
- for(let n=0;n<data.length;n++)data[n]=v=.992*v+.055*(Math.random()*2-1)
- let source=ctx.createBufferSource();source.buffer=buf;source.loop=true
- gain=ctx.createGain();gain.gain.value=0;source.connect(gain).connect(ctx.destination);source.start()
- }
- gain?.gain.setTargetAtTime(pref.noise?pref.volume/160:0,ctx.currentTime,.06)
+ mix(ctx,pref.scene,pref.volume)
 }
 function chime(){
  if(!ctx||!pref.bell)return
@@ -52,21 +47,23 @@ function chime(){
  })
 }
 function sounds(){
- $('bell').checked=pref.bell;$('ambient').checked=pref.noise;$('volume').value=pref.volume
- $('noise').setAttribute('aria-pressed',pref.noise)
- $('noise').title='Brown noise '+(pref.noise?'on':'off')
+ $('bell').checked=pref.bell;$('volume').value=pref.volume
+ mark($('scenes'),pref.scene)
+ $('noise').dataset.active=!!(pref.scene&&pref.volume)
+ $('noise').title='Ambient sounds · '+['Off','Brown noise','Café','Airport'][pref.scene]
  $('mute').innerHTML=icon(pref.bell?'bell':'off')
  $('mute').setAttribute('aria-pressed',pref.bell)
  save()
 }
 function toggle(k){pref[k]=!pref[k];audio();sounds();if(k==='bell')chime()}
-$('noise').onclick=$('ambient').onchange=()=>toggle('noise')
+$('noise').onclick=$('openSound').onclick=()=>$('mixer').showModal()
+bind($('scenes'),i=>{pref.scene=i;audio();sounds()})
 $('mute').onclick=$('bell').onchange=()=>toggle('bell')
-$('volume').oninput=e=>{pref.volume=+e.target.value;audio();save()}
+$('volume').oninput=e=>{pref.volume=+e.target.value;audio();sounds()}
 $('settings').onclick=()=>$('options').showModal()
 sounds()
 document.addEventListener('pointerdown',audio,{once:true})
-const presets=[[15,3,'Gentle ramp'],[25,5,'Classic'],[50,10,'Deep work']]
+const presets=[[15,3,'Gentle ramp'],[25,5,'Classic'],[50,10,'Deep work'],[...pref.custom,'Custom']]
 let running=false,rest=false,deadline=0,remaining,total,stage=-1,stepEnd,stepMs,stepLeft,paused,plan='',loose='',startPreset=0
 function wanted(){return !document.hidden&&(stage>=0||running&&!rest)}
 async function wake(){
@@ -77,18 +74,46 @@ async function wake(){
 }
 function mark(el,index){Array.from(el.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))}
 function bind(el,fn){Array.from(el.children).forEach((b,i)=>b.onclick=()=>fn(i))}
-const choices=document.querySelector('.choices')
+const choices=document.querySelector('#reset .choices')
 mark(choices,pref.type);mark($('duration'),pref.long)
 bind(choices,i=>{pref.type=i;mark(choices,i);save()})
 bind($('duration'),i=>{pref.long=i;mark($('duration'),i);save()})
-function buttons(el,i,fn){
- el.innerHTML=presets.map(([m,b,n])=>'<button title="'+n+' · '+b+' min break">'+m+' min</button>').join('')
- mark(el,i);bind(el,fn)
+function buttons(el,i){
+ const list=el.id==='ramps'&&draft?[...presets.slice(0,3),[...draft,'Custom']]:presets
+ el.innerHTML=list.map(([m,b,n],j)=>'<button type="button" title="'+n+' · '+m+' min focus · '+b+' min break">'+(j===3?'Custom':m+' min')+'</button>').join('')
+ mark(el,i)
+ bind(el,j=>j===3?editLength():selectLength(j))
+ if(el.id==='ramps')$('rampInfo').textContent=list[i][0]+' min focus · '+list[i][1]+' min break'
 }
+function editLength(){
+ const i=stage===4?startPreset:pref.preset
+ ;[$('work').value,$('restTime').value]=stage===4&&draft&&i===3?draft:presets[i]
+ $('lengthNote').textContent=stage!==4&&(running||remaining<total)?'Elapsed time counts toward your new length. A shorter interval that has already elapsed will restart.':'Choose 1–180 minutes of focus and 1–60 minutes of rest.'
+ $('custom').showModal();$('work').select()
+}
+function selectLength(i){
+ if(stage===4){startPreset=i;buttons($('ramps'),i);return}
+ const elapsed=total-(running?deadline-Date.now():remaining)
+ pref.preset=i;save()
+ total=presets[i][+rest]*60000
+ remaining=elapsed>=total?total:total-Math.max(0,elapsed)
+ if(running)deadline=Date.now()+remaining
+ buttons($('presets'),i);render()
+}
+$('digits').onclick=editLength
+$('lengthForm').onsubmit=e=>{
+ e.preventDefault()
+ const values=[+$('work').value,+$('restTime').value]
+ $('custom').close()
+ if(stage===4){draft=values}
+ else{pref.custom=values;presets[3]=[...values,'Custom']}
+ selectLength(3)
+}
+let draft
 function clock(ms){let s=Math.max(0,Math.ceil(ms/1000));return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function display(){
  let time=clock(remaining)
- $('digits').textContent=time
+ if($('digits').textContent!==time){$('digits').textContent=time;$('digits').setAttribute('aria-label',time+' · Edit timer')}
  $('arc').style.setProperty('--remaining',100*remaining/total+'%')
  if(stage<0&&$('digits').dataset.last!==time+running+rest){$('digits').dataset.last=time+running+rest;document.title=(running||remaining<total?time+(rest?' Break':' Focus')+' · ':'')+'Focus Reset'}
 }
@@ -102,7 +127,7 @@ function render(){
  $('rewind').title=rest?'End break':'Reset timer'
  $('rewind').setAttribute('aria-label',$('rewind').title)
  $('begin').disabled=running
- $('presets').querySelectorAll('button').forEach(b=>b.disabled=running)
+ $('digits').classList.toggle('wide',total>=6000000)
  mark($('presets'),pref.preset)
  $('favicon').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="'+({idle:'#8493a7',focus:'#48dda6',break:'#7ecfff'})[state]+'"/></svg>')
  display();wake()
@@ -134,7 +159,7 @@ function expand(){
 $('expand').onclick=expand
 $('go').onclick=play
 $('rewind').onclick=()=>reset()
-buttons($('presets'),pref.preset,reset);reset()
+buttons($('presets'),pref.preset);reset()
 const guide=$('guide'),content=$('content')
 const lengths=[[[10,30,20,20,10],[15,60,45,45,15]],[[10,15,35,20,10],[15,35,75,40,15]],[[10,10,40,20,10],[15,35,40,75,15]]]
 function page(title,copy,extra=''){
@@ -153,12 +178,13 @@ function next(n,base=Date.now()){
  Array.from($('progress').children).forEach((b,i)=>b.style.setProperty('--p',i<n||n===4?'100%':'0%'))
  if(n===0)page('Clear the loop','Make a little room for the next task. Check either item if it helps.','<label><input type="checkbox"> Silence alerts and put your phone out of reach if you can.</label><label><input type="checkbox"> Close feeds and social tabs.</label>')
  else if(n===4){
- page('Take one small step','When the timer starts, I’ll…','<form><input type="text" id="first" maxlength="140" aria-label="First two-minute action" placeholder="Open problem 4 and draw the diagram"><small id="hint">Pick one action you can start in two minutes.</small><div class="seg" id="ramps"></div><button type="submit" class="primary">'+icon('play')+'Start focus</button></form>')
+ page('Take one small step','When the timer starts, I’ll…','<form><input type="text" id="first" maxlength="140" aria-label="First two-minute action" placeholder="Open problem 4 and draw the diagram"><small id="hint">Pick one action you can start in two minutes.</small><div class="seg" id="ramps"></div><small id="rampInfo"></small><button type="submit" class="primary">'+icon('play')+'Start focus</button></form>')
  $('first').value=$('task').value
- buttons($('ramps'),startPreset,i=>{startPreset=i;mark($('ramps'),i)})
- content.querySelectorAll('.seg button').forEach(b=>b.type='button')
+ buttons($('ramps'),startPreset)
  content.querySelector('form').onsubmit=e=>{
- e.preventDefault();$('task').value=$('first').value.trim();exitGuide();reset(startPreset);play();$('timer').scrollIntoView({block:'center'});$('go').focus({preventScroll:true})
+ e.preventDefault()
+ if(startPreset===3&&draft){pref.custom=draft;presets[3]=[...draft,'Custom'];buttons($('presets'),3)}
+ $('task').value=$('first').value.trim();exitGuide();reset(startPreset);play();$('timer').scrollIntoView({block:'center'});$('go').focus({preventScroll:true})
  }
  }else if(k===0){
  if(n===1)page('Breathe in','Inhale through your nose, add a small sip of air, then exhale through your mouth. Keep it easy. Breathe normally if uncomfortable.','<div id="halo"></div><small id="cycle"></small>')
@@ -206,13 +232,13 @@ function pauseGuide(){
 function exitGuide(){
  delete $('digits').dataset.last;stage=-1;plan=loose='';guide.close();content.replaceChildren();render()
 }
-$('begin').onclick=()=>{audio();guide.showModal();startPreset=0;next(0)}
+$('begin').onclick=()=>{audio();guide.showModal();draft=null;startPreset=pref.preset;next(0)}
 $('skip').onclick=()=>next(stage+1)
 $('pause').onclick=pauseGuide
 guide.oncancel=e=>{e.preventDefault();exitGuide()}
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog')===guide?exitGuide():$('options').close())
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog')===guide?exitGuide():b.closest('dialog').close())
 document.addEventListener('keydown',e=>{
- if(e.repeat||$('options').open)return
+ if(e.repeat||document.querySelector('dialog[open]:not(#guide)'))return
  if(e.key==='Escape'&&document.body.classList.contains('big'))expand()
  if(e.code!=='Space'||e.target.matches('input,textarea,summary')||e.target.matches('button:focus-visible')&&e.target!==$('begin')&&e.target!==$('skip'))return
  e.preventDefault()

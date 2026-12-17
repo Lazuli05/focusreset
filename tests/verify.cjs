@@ -13,6 +13,47 @@ const assert=require('node:assert')
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
  
+ await p.click('.research')
+ assert.equal(await p.locator('#science a[href^="https"]').count(),11)
+ await p.click('#noise')
+ for(const mode of [1,2,3,0]){
+  await p.click('#scenes button:nth-child('+(mode+1)+')')
+  assert.equal(await p.evaluate(()=>room?.mode??0),mode)
+  if(mode){
+   const rms=await p.evaluate(async()=>{
+    const meter=ctx.createAnalyser()
+    room.bus.connect(meter)
+    await new Promise(resolve=>setTimeout(resolve,350))
+    const x=new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(x)
+    return Math.sqrt(x.reduce((a,b)=>a+b*b,0)/x.length)
+   })
+   console.log('Audio',mode,rms);assert(rms>0&&rms<.3)
+  }
+ }
+ await p.keyboard.press('Escape')
+ await p.click('#presets button:nth-child(2)')
+ assert.equal(await p.innerText('#digits'),'25:00')
+ await p.click('#go')
+ await p.evaluate(()=>{deadline-=60000})
+ await p.click('#presets button:nth-child(3)')
+ assert(await p.evaluate(()=>running&&remaining<=49*60000&&remaining>48*60000))
+ await p.click('#rewind')
+ async function custom(selector,min,brk){
+  await p.click(selector);await p.fill('#work',min);await p.fill('#restTime',brk)
+  await p.click('#custom .primary')
+ }
+ await custom('#digits','37','8')
+ await p.reload()
+ assert.equal(await p.innerText('#digits'),'37:00')
+ await p.click('#begin')
+ for(let j=0;j<4;j++)await p.click('#skip')
+ assert.equal(await p.innerText('#rampInfo'),'37 min focus · 8 min break')
+ await custom('#ramps button:last-child','21','4')
+ await p.click('#content .primary')
+ assert.equal(await p.evaluate(()=>total),21*60000)
+ assert.equal(await p.innerText('#caption'),'4 min break')
+ await p.click('#rewind')
  await p.click('#begin')
  await p.keyboard.press('Space')
  assert(await p.evaluate(()=>paused))
