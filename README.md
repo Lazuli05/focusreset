@@ -73,7 +73,7 @@ In Study tracker mode, the browser tab shows your current status and today's cum
 
 The first step holds up to five worries or tasks. They appear under your first step on the timer card, where you can check each one off. The last row is a suggested planning window. Choose **Start focus** to start a Pomodoro. On a phone, **I’ll turn my phone off and start** lets you finish without a timer. You turn the phone off yourself.
 
-The breathing cue borrows from [Balban et al.’s study of structured breathing](https://pubmed.ncbi.nlm.nih.gov/36630953/). The first-step prompt pairs a cue with an action, a technique called an [implementation intention](https://doi.org/10.1080/10463283.2024.2334563). The studies tested individual techniques. The exact 90-second and three-minute routines haven’t been validated as a whole. [Read the research notes and seven sources](https://unscroll.study/#science).
+The breathing cue borrows from [Balban et al.’s study of structured breathing](https://pubmed.ncbi.nlm.nih.gov/36630953/). The first-step prompt pairs a cue with an action, a technique called an [implementation intention](https://doi.org/10.1080/10463283.2024.2334563). The studies tested individual techniques. The exact 90-second and three-minute routines haven’t been validated as a whole. [Read why each step helps, plus a few focus tips](https://unscroll.study/#science).
 
 ### Under the Hood
 
