@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function own(uid) { return request.auth != null && request.auth.uid == uid; }
+  function linked(a,b) {
+   let path = /databases/$(database)/documents/links/$(a+'_'+b);
+   return exists(path) && get(path).data.accepted == true;
+  }
+  match /people/{uid} {
+   allow get: if request.auth != null;
+   allow create, update: if own(uid) && uid.matches('[a-zA-Z0-9]{20,40}')
+     && request.resource.data.keys().hasOnly(['name'])
+     && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24;
+   allow delete: if own(uid);
+   match /days/{entry} {
+    allow read: if own(uid) || (request.auth != null && (linked(uid,request.auth.uid) || linked(request.auth.uid,uid)));
+    allow create, update: if own(uid) && valid(request.resource.data);
+    function valid(d) {
+     return d.keys().hasOnly(['date','device','study','dist'])
+       && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+       && d.device.matches('[a-f0-9]{24}') && entry == d.date + '_' + d.device
+       && d.study is int && d.study >= 0 && d.dist is int && d.dist >= 0
+       && d.study + d.dist <= 90000;
+    }
+    allow delete: if own(uid);
+   }
+  }
+  match /links/{id} {
+   allow read, delete: if own(resource.data.sender) || own(resource.data.recipient);
+   allow create: if validLink(request.resource.data);
+   function validLink(d) {
+    return d.keys().hasOnly(['sender','recipient','accepted'])
+     && own(d.sender) && d.sender != d.recipient && d.accepted == false
+     && d.sender.matches('[a-zA-Z0-9]{20,40}') && d.recipient.matches('[a-zA-Z0-9]{20,40}')
+     && id == d.sender + '_' + d.recipient
+     && exists(/databases/$(database)/documents/people/$(d.sender))
+     && exists(/databases/$(database)/documents/people/$(d.recipient));
+   }
+   allow update: if own(resource.data.recipient)
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted'])
+     && request.resource.data.accepted == true;
+  }
+ }
+}

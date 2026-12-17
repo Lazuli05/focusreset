@@ -5,13 +5,13 @@
 <h1 align="center">unscroll.study</h1>
 
 <p align="center">
-  <b>A 90-second reset for the gap between closing your feed and opening your homework.</b><br>
-  Vanilla JavaScript · Canvas · Web Audio · No dependencies
+  <b>Close the feed, choose one small task and see how your study time adds up.</b><br>
+  Vanilla JavaScript · Canvas · Web Audio · StudyPulse · Optional Firebase sync
 </p>
 
 <p align="center">
   <a href="https://unscroll.study/"><b>🌐 Open unscroll.study</b></a>
-  &nbsp;·&nbsp; Desktop &amp; Mobile &nbsp;·&nbsp; Free &nbsp;·&nbsp; No sign-up
+  &nbsp;·&nbsp; Desktop &amp; Mobile &nbsp;·&nbsp; Free &nbsp;·&nbsp; Guest mode
 </p>
 
 <p align="center">
@@ -22,6 +22,8 @@
 ---
 
 ## Highlights
+
+- **[Study tracker](https://unscroll.study/#study)** — Switch views mid-session without restarting your Pomodoro. Track a daily goal, review your timeline or start a guided reset from the dashboard.
 
 - **Guided Focus Reset** — Choose **Quick · 90s** or **Full · 3 min**. Follow the breathing circle, take a quiet pause and pick one small action. Pause or skip any timed step.
 - **A first step that stays visible** — “Study circuits” can mean a dozen things. Type “Draw the circuit for problem 4” and that exact line stays under the countdown.
@@ -38,6 +40,21 @@
 ---
 
 ## How It Works
+
+### Study tracker
+
+![StudyPulse dashboard with sample study time and focus data](docs/study.png)
+
+Choose **Study tracker** to see your last seven days. Open **Daily log → History** for earlier dates. Start a Pomodoro to log focus time manually. On supported desktop browsers, **Start Screen Tracking** lets you pick a window or display for local activity classification. Check a classification and adjust your rules when it gets something wrong.
+
+**Focus %** divides study time by study plus distracted time. One hour of studying and 12 minutes distracted gives 83%. Idle, neutral and break time stay out of the calculation. A timer alone counts active focus minutes as studying, so a timer-only day can show 100%. This is an estimate based on logged activity.
+
+### Sync & friends
+
+1. Choose **Sync & friends**, enter a display name and select **Create my study ID**. This brings the current guest log into your new profile.
+2. Save the private ID in a password manager when it appears. Anyone with it can sign in. There is no email recovery. Use the same ID on another device to load your history. Signing into an existing profile leaves its guest log separate.
+3. Share only your **public friend code**. Paste a friend's code to send a request. Once accepted, both people can read each other's daily totals. Either person can remove the connection.
+4. Compare **Today** and **This week**. Rankings use total study time. Weekly focus uses combined seconds from Monday through today. Each device records dates locally, and simultaneous sessions on two devices add together.
 
 ### Focus Reset
 
@@ -68,9 +85,10 @@ Open [unscroll.study](https://unscroll.study/) or run a local copy with Git.
 ```sh
 git clone https://github.com/Lazuli05/focusreset.git
 cd focusreset
+python -m http.server 8080
 ```
 
-Open `index.html` in a browser. No package install or build step is required. Screen wake lock depends on browser support and a secure context.
+Open [localhost:8080](http://localhost:8080/). No package install or build step is required. Screen wake lock depends on browser support and a secure context.
 
 | Shortcut | Action |
 | --- | --- |
@@ -87,6 +105,12 @@ style.css    Responsive layout, timer dial and breathing circle
 app.js       Reset sequence, timer, settings and chimes
 ambient.js   Brown noise, rain and breeze synthesis
 scene.js     Procedural landscape
+tracker.js   StudyPulse activity classification and local timeline
+workspace.js View switching, daily history and leaderboards
+pulse.css    Tracker dashboard styling
+workspace.css Navigation, sync and daily log styling
+cloud.js     Firebase source, compiled into cloud.bundle.js
+firestore.rules  Profile, friendship and daily total access rules
 docs/        Project icon and screenshots
 CNAME        GitHub Pages custom domain
 ```
@@ -95,4 +119,16 @@ CNAME        GitHub Pages custom domain
 
 ## Privacy & Data
 
-The app saves preferences and the daily session count in your browser’s `localStorage`. The first step stays in the current tab and clears on reload. The app has no account system, analytics scripts or tracking cookies. It never sends your task text to a server.
+Guest history, detailed activity, preferences and short OCR excerpts stay in browser storage. Signing out leaves local history on the device. Screen sharing is optional. The browser downloads Tesseract.js and language files for text recognition and processes frames locally.
+
+With sync enabled, Firebase Authentication manages the session. Firestore stores a display name, friend links and daily study and distraction seconds keyed by date and a random device ID. Signed-in users who know your code can look up your nickname. Accepted friends can read daily totals across your history. Screenshots, OCR text, tasks and active countdowns do not sync.
+
+### Self-hosting with Firebase
+
+The checked-in bundle targets the live project. For a separate instance, create a Firebase web app, enable email/password authentication and create a Firestore database. Replace `firebase-config.json` with your web configuration. Never include service account credentials. The app derives a login alias and password from the random private ID. Rebuild after changing the config or cloud source and deploy the rules to your own project.
+
+```sh
+npm install --no-save --package-lock=false firebase@13.5.1 esbuild@0.28.2
+npx esbuild cloud.js --bundle --minify --format=iife --global-name=StudyCloud --outfile=cloud.bundle.js
+firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+```
