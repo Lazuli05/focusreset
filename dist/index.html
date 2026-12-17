@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a0e">
+<meta name="description" content="Shift from scrolling to a single task with three guided focus resets and a quiet Pomodoro timer. No account or tracking.">
+<title>Focus Reset</title>
+<link rel="icon" id="favicon">
+<link rel="stylesheet" href="style.css">
+<script defer src="scene.js"></script>
+<script defer src="app.js"></script>
+<header>
+  <strong><i data-i="logo"></i>Focus Reset</strong>
+  <div class="tools"><span id="count"></span><button id="noise" title="Brown noise" aria-label="Brown noise" aria-pressed="false"><i data-i="sound"></i></button><button id="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div>
+</header>
+<main>
+<section class="card" id="reset">
+  <div class="hero"><canvas aria-hidden="true"></canvas><h1>Focus reset</h1><p>Choose a guided reset to ease into work.</p></div>
+  <div class="choices" role="group" aria-label="Reset type">
+    <button><i data-i="wind"></i><span>Slow breathing<small>Settle down after scrolling</small></span></button>
+    <button><i data-i="layers"></i><span>Clear your mind<small>Set aside unfinished tasks</small></span></button>
+    <button><i data-i="leaf"></i><span>Nature break<small>Give tired eyes a change of scene</small></span></button>
+  </div>
+  <div class="seg" id="duration" role="group" aria-label="Reset length"><button>Quick · 90s</button><button>Full · 3 min</button></div>
+  <button id="begin" class="primary"><i data-i="play"></i>Start reset</button>
+</section>
+<section class="card" id="timer">
+  <div class="row"><h2>Pomodoro</h2><button id="expand" aria-label="Expand timer" title="Expand timer"><i data-i="expand"></i></button></div>
+  <div id="presets" class="seg" role="group" aria-label="Focus length"></div>
+  <div class="dial">
+    <svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" pathLength="120"/><circle id="arc" cx="150" cy="150" r="142" pathLength="120"/></svg>
+    <div id="phase"></div><div id="digits" role="timer">15:00</div><small id="caption"></small>
+  </div>
+  <label class="entry"><i data-i="pen"></i><input id="task" maxlength="140" placeholder="What’s your first step?" aria-label="Your first step"></label>
+  <div class="actions"><button id="go"></button><button id="rewind" title="Reset timer" aria-label="Reset timer"><i data-i="reset"></i></button></div>
+</section>
+</main>
+<a href="#science" class="more"><i data-i="book"></i>The science behind the resets<i data-i="down"></i></a>
+<article id="science">
+<h2>What the research says</h2>
+<p>Ever closed a feed and forgotten what you meant to do? In a <a href="https://doi.org/10.1145/3544548.3580778">60-person experiment</a>, people interrupted by TikTok were less likely to carry out an earlier intention. That finding doesn’t establish a 30-second attention limit or permanent damage.</p>
+<p>These resets adapt published techniques. The exact sequences, 90-second and three-minute lengths, and effects after scrolling haven’t been tested together. The timer reserves the last 10 or 15 seconds for planning. Take longer if you need it.</p>
+<details open><summary>Slow breathing</summary>
+<p>In a <a href="https://pubmed.ncbi.nlm.nih.gov/36630953/">randomized trial by Balban and colleagues</a>, five minutes of daily breathwork over a month, especially cyclic sighing, improved positive mood and slowed breathing more than mindfulness meditation. We borrow the double inhale and longer exhale for three or six cycles. The study didn’t measure an immediate focus boost from this pace.</p>
+<p>The quiet pause and dot give you one simple thing to do. <a href="https://pubmed.ncbi.nlm.nih.gov/27633956/">Quiet-eye research</a> concerns skilled movements in sport. It doesn’t show that looking at a dot reverses scrolling habits.</p></details>
+<details><summary>Clear your mind</summary>
+<p>In <a href="https://pubmed.ncbi.nlm.nih.gov/21688924/">experiments on unfinished goals</a>, specific plans reduced intrusive thoughts about unfinished work. <a href="https://doi.org/10.1287/orsc.2017.1184">Leroy and Glomb</a> found that briefly planning how to resume interrupted work helped people shift attention under time pressure. Here you identify a loose end and decide when and how to return to it.</p></details>
+<details><summary>Nature break</summary>
+<p><a href="https://www.sciencedirect.com/science/article/abs/pii/S0272494415000328">Lee and colleagues</a> found that students who saw a green roof for 40 seconds maintained attention better on a repetitive task than those who saw a bare roof. We use the same viewing time with a different scene. A <a href="https://pubmed.ncbi.nlm.nih.gov/36044424/">review of microbreaks</a> found small benefits for fatigue and energy, with no clear overall performance gain.</p></details>
+<details><summary>Why silence alerts and name a first step?</summary>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/26121498/">Notifications can interrupt attention</a> even if you never pick up the phone. Evidence for <a href="https://research.vu.nl/en/publications/does-the-mere-presence-of-a-smartphone-impact-cognitive-performan/">phone presence alone</a> is mixed. Moving it is optional.</p>
+<p>All three resets end with a cue and an action. A <a href="https://doi.org/10.1080/10463283.2024.2334563">meta-analysis of 642 tests</a> found stronger effects when people used if–then plans and rehearsed them. Try saying “When the timer starts, I’ll sketch the diagram.” The two-minute target and timer presets are practical choices.</p></details>
+</article>
+<footer>Want automatic local screen tracking on Windows? <a href="https://github.com/Lazuli05/studytracker">Try StudyPulse</a>.<aside id="sponsor" hidden></aside></footer>
+<dialog id="options" aria-labelledby="optTitle">
+<div class="row"><h2 id="optTitle">Settings</h2><button data-close aria-label="Close settings"><i data-i="x"></i></button></div>
+<label>Transition chimes<input type="checkbox" id="bell"></label>
+<label>Brown noise<input type="checkbox" id="ambient"></label>
+<label>Noise volume<input type="range" min="1" max="100" id="volume"></label>
+<p>Space to start or pause. Esc to exit.</p><small>Preferences and daily totals stay in this browser. Task text stays in this tab until you reload.</small>
+</dialog>
+<dialog id="guide" aria-labelledby="heading">
+<div class="shell">
+<div class="row"><button id="mute" aria-label="Transition chimes"></button><span id="step"></span><button data-close aria-label="Exit reset"><i data-i="x"></i></button></div>
+<div id="progress"></div>
+<div id="content"></div>
+<div class="row" id="controls"><button id="pause"></button><span id="left"></span><button id="skip">Skip step</button></div>
+</div></dialog>
+<div class="sr" id="notice" role="status"></div>
+</html>
