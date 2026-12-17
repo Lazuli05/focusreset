@@ -204,3 +204,12 @@ header strong{gap:7px;white-space:nowrap;font-size:23px;letter-spacing:-.055em}
  #steps li{min-height:32px}
 }
 @media(max-width:380px){.more i:first-child{display:none}}
+
+#guide .phoneReset{display:none}
+@media(max-width:690px),(max-height:500px) and (pointer:coarse){
+ #guide .wideReset{display:none}
+ #guide .phoneReset{display:block}
+ #guide #phoneAway{width:100%;height:auto;min-height:48px;margin-top:10px;border-radius:14px;border:1px solid #84ebd34d;color:var(--mint);background:#84ebd30a;padding:10px;font-size:15px;white-space:normal}
+ #guide #content:has(#phoneAway){padding:12px 0}
+ #guide #content:has(#phoneAway) p{margin:8px auto 12px}
+}

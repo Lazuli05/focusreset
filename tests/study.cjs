@@ -59,6 +59,14 @@ const server=require('http').createServer((req,res)=>{
   console.log(width,await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,...Array.from(study.shadowRoot.querySelectorAll('.card,.pulseNav,.stat-row,.scene-top')).filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.className)]))
  }
  assert.match(await p.innerText('#dayStats'),/83%/)
+ await p.setViewportSize({width:320,height:568})
+ await p.click('#resetLockBtn')
+ await p.click('#chooseTime button:first-child')
+ assert.match(await p.innerText('#content'),/put my phone away after this reset/)
+ for(let i=0;i<4;i++)await p.click('#skip')
+ await p.fill('#first','Read page one')
+ await p.click('#phoneAway')
+ assert(await p.evaluate(()=>!running&&!guide.open&&document.querySelector('#task').value==='Read page one'))
  assert.equal(errors.length,0)
  if(!process.env.CLOUD_TEST)return
  const q=await page(),r=await page()

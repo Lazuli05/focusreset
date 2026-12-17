@@ -38,7 +38,12 @@ const {chromium}=require('playwright-core'), fs=require('fs'),assert=require('no
  }
  await p.click('#dailyBars button:nth-child(3)')
  await p.waitForFunction(()=>document.querySelector('#dateLabel').textContent!=='Today')
- await p.click('#resetLockBtn');await p.keyboard.press('Escape')
+ await p.click('#resetLockBtn')
+ await p.locator('.phonePrompt').first().waitFor({state:'visible',timeout:3000})
+ await p.click('#resetNextBtn')
+ for(let i=0;i<3;i++)await p.click('#resetSkipBtn',{timeout:3000})
+ await p.click('#finishOffline',{timeout:3000})
+ await p.waitForSelector('#finishOffline',{state:'hidden',timeout:3000})
  assert.deepEqual(errors,[])
  await p.close()
  }
